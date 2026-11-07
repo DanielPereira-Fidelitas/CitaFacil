@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Administración | CitaFácil</title>
+
+    <link rel="stylesheet" href="../css/styles.css">
+
+    <script src="../js/admin.js"></script>
+</head>
+
+<body class="app-page">
+
+    <div class="app-shell" id="adminApp" hidden>
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+                <div class="app-brand">
+                    <span class="logo-icon">CF</span>
+                    <span class="logo-name">CitaFácil</span>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+
+                <p class="sidebar-label">ADMINISTRACIÓN</p>
+
+                <nav class="sidebar-nav"
+                     aria-label="Menú administrativo">
+
+                    <a href="admin.html"
+                       class="nav-item active"
+                       aria-current="page">
+                        Inicio
+                    </a>
+
+                    <a href="#agenda"
+                       class="nav-item">
+                        Agenda general
+                    </a>
+
+                    <a href="#solicitudes"
+                       class="nav-item">
+                        Lista de espera
+                    </a>
+
+<a href="servicios.html" class="nav-item">
+    Servicios
+</a>
+
+                <a href="clientes.html" class="nav-item">
+                    Clientes
+                </a>
+
+<a href="horarios.html" class="nav-item">
+    Horarios
+</a>
+
+ <a href="recordatorios.html" class="nav-item">
+    Recordatorios
+</a>
+
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-account">
+                    <span class="account-avatar"
+                          id="sidebarAvatar">
+                        AP
+                    </span>
+
+                    <div class="account-details">
+                        <strong id="sidebarNombre">
+                            Administrador
+                        </strong>
+                        <span>Administrador</span>
+                    </div>
+                </div>
+
+                <button type="button"
+                        id="logoutButton"
+                        class="logout-button">
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- ÁREA PRINCIPAL -->
+        <main class="dashboard-main">
+
+            <header class="dashboard-topbar">
+
+                <div class="topbar-business">
+                    <span class="business-indicator"></span>
+                    <span>Estudio Nube</span>
+                </div>
+
+                <div class="topbar-user">
+
+                    <span class="topbar-avatar"
+                          id="topbarAvatar">
+                        AP
+                    </span>
+
+                    <span id="topbarNombre">
+                        Administrador
+                    </span>
+
+                </div>
+
+            </header>
+
+
+            <div class="dashboard-content">
+
+                <!-- BIENVENIDA -->
+                <section class="dashboard-welcome">
+
+                    <div>
+                        <p class="dashboard-eyebrow">
+                            PANEL ADMINISTRATIVO
+                        </p>
+
+                        <h1>Administración del negocio</h1>
+
+                        <p>
+                            Consultá las reservaciones
+                            y las solicitudes de los clientes
+                            desde un solo lugar.
+                        </p>
+                    </div>
+
+                </section>
+
+
+                <!-- INDICADORES -->
+                <section class="dashboard-summary"
+                         aria-label="Resumen administrativo">
+
+                    <article class="summary-card">
+
+                        <span class="summary-label">
+                            Próximas citas
+                        </span>
+
+                        <strong id="adminTotalProximas">0</strong>
+
+                        <p>
+                            Reservaciones futuras del negocio
+                        </p>
+
+                    </article>
+
+
+                    <article class="summary-card">
+
+                        <span class="summary-label">
+                            Citas canceladas
+                        </span>
+
+                        <strong id="adminTotalCanceladas">0</strong>
+
+                        <p>
+                            Reservaciones con estado cancelado
+                        </p>
+
+                    </article>
+
+
+                    <article class="summary-card">
+
+                        <span class="summary-label">
+                            Lista de espera
+                        </span>
+
+                        <strong id="adminTotalEspera">0</strong>
+
+                        <p>
+                            Solicitudes pendientes de revisión
+                        </p>
+
+                    </article>
+
+                </section>
+
+
+                <!-- AGENDA GENERAL -->
+                <section class="appointments-section"
+                         id="agenda">
+
+                    <div class="dashboard-section-title">
+
+                        <div>
+                            <h2>Próximas citas del negocio</h2>
+
+                            <p>
+                                Reservaciones programadas
+                                en Estudio Nube.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <div class="appointments-table-wrapper">
+
+                        <table class="appointments-table">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">
+                                        Cliente
+                                    </th>
+
+                                    <th scope="col">
+                                        Servicio
+                                    </th>
+
+                                    <th scope="col">
+                                        Fecha
+                                    </th>
+
+                                    <th scope="col">
+                                        Hora
+                                    </th>
+
+                                    <th scope="col">
+                                        Estado
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="adminTablaCitas">
+                                <!-- Datos desde JavaScript -->
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <p class="demo-data-note">
+                        Agenda de demostración.
+                        Aquí se muestran las citas futuras
+                        registradas en este navegador.
+                    </p>
+
+                </section>
+
+
+                <!-- SOLICITUDES EN ESPERA -->
+                <section class="appointments-section"
+                         id="solicitudes">
+
+                    <div class="dashboard-section-title">
+
+                        <div>
+                            <h2>Solicitudes de lista de espera</h2>
+
+                            <p>
+                                Clientes que esperan
+                                disponibilidad para una fecha.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <div class="appointments-table-wrapper">
+
+                        <table class="appointments-table">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">
+                                        Cliente
+                                    </th>
+
+                                    <th scope="col">
+                                        Servicio
+                                    </th>
+
+                                    <th scope="col">
+                                        Fecha solicitada
+                                    </th>
+
+                                    <th scope="col">
+                                        Estado
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="adminTablaEspera">
+                                <!-- Datos desde JavaScript -->
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <p class="demo-data-note">
+                        En el siguiente módulo podremos
+                        gestionar estas solicitudes.
+                    </p>
+
+                </section>
+
+
+                <!-- INFORMACIÓN -->
+                <section class="quick-access-section">
+
+                    <div class="dashboard-section-title">
+                        <h2>Módulos administrativos</h2>
+                    </div>
+
+                    <div class="quick-access-grid">
+
+                        <article class="quick-access-card">
+
+                            <span class="quick-access-number">
+                                01
+                            </span>
+
+                            <h3>Servicios</h3>
+
+                            <p>
+                                Registrar, consultar y actualizar
+                                los servicios del negocio,
+                                incluyendo su duración.
+                            </p>
+
+                            <span class="quick-access-action">
+                                Próxima etapa
+                            </span>
+
+                        </article>
+
+
+                        <article class="quick-access-card">
+
+                            <span class="quick-access-number">
+                                02
+                            </span>
+
+                            <h3>Clientes</h3>
+
+                            <p>
+                                Consultar y actualizar
+                                la información de contacto
+                                de los clientes.
+                            </p>
+
+                            <span class="quick-access-action">
+                                Próxima etapa
+                            </span>
+
+                        </article>
+
+
+                        <article class="quick-access-card">
+
+                            <span class="quick-access-number">
+                                03
+                            </span>
+
+                            <h3>Horarios</h3>
+
+                            <p>
+                                Configurar los días y
+                                horarios de atención
+                                del negocio.
+                            </p>
+
+                            <span class="quick-access-action">
+                                Próxima etapa
+                            </span>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

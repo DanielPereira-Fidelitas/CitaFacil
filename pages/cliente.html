@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Panel del cliente | CitaFácil</title>
+
+    <link rel="stylesheet" href="../css/styles.css">
+
+    <!-- Control de acceso -->
+    <script src="../js/cliente.js"></script>
+
+    <!-- Datos del dashboard -->
+    <script src="../js/dashboard-cliente.js" defer></script>
+</head>
+
+<body class="app-page">
+
+    <div class="app-shell" id="clienteApp" hidden>
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+                <div class="app-brand">
+                    <span class="logo-icon">CF</span>
+                    <span class="logo-name">CitaFácil</span>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+
+                <p class="sidebar-label">MI ESPACIO</p>
+
+                <nav class="sidebar-nav"
+                     aria-label="Menú del cliente">
+
+                    <a href="cliente.html"
+                       class="nav-item active"
+                       aria-current="page">
+                        Inicio
+                    </a>
+
+                    <a href="reservar.html" class="nav-item">
+                        Reservar cita
+                    </a>
+
+                    <a href="mis-citas.html" class="nav-item">
+                        Mis citas
+                    </a>
+
+                    <a href="lista-espera.html" class="nav-item">
+                        Lista de espera
+                    </a>
+
+                </nav>
+
+            </div>
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-account">
+
+                    <span class="account-avatar"
+                          id="sidebarAvatar">
+                        UP
+                    </span>
+
+                    <div class="account-details">
+                        <strong id="sidebarNombre">
+                            Usuario de prueba
+                        </strong>
+                        <span>Cliente</span>
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        id="logoutButton"
+                        class="logout-button">
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="dashboard-main">
+
+            <header class="dashboard-topbar">
+
+                <div class="topbar-business">
+                    <span class="business-indicator"></span>
+                    <span>Estudio Nube</span>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="topbar-avatar"
+                          id="topbarAvatar">
+                        UP
+                    </span>
+
+                    <span id="topbarNombre">
+                        Usuario de prueba
+                    </span>
+                </div>
+
+            </header>
+
+
+            <div class="dashboard-content">
+
+                <!-- BIENVENIDA -->
+                <section class="dashboard-welcome">
+
+                    <div>
+                        <p class="dashboard-eyebrow">
+                            PANEL DEL CLIENTE
+                        </p>
+
+                        <h1>
+                            Hola,
+                            <span id="bienvenidaNombre">
+                                Usuario
+                            </span>
+                        </h1>
+
+                        <p>
+                            Consultá tus próximas citas y
+                            administrá tus reservaciones
+                            desde aquí.
+                        </p>
+                    </div>
+
+                    <a href="reservar.html"
+                       class="dashboard-primary-btn">
+                        + Nueva reserva
+                    </a>
+
+                </section>
+
+
+                <!-- RESUMEN DINÁMICO -->
+                <section class="dashboard-summary"
+                         aria-label="Resumen de citas">
+
+                    <article class="summary-card">
+
+                        <span class="summary-label">
+                            Próximas citas
+                        </span>
+
+                        <strong id="totalProximas">
+                            0
+                        </strong>
+
+                        <p>
+                            Reservaciones programadas
+                        </p>
+                    </article>
+
+
+                    <article class="summary-card">
+
+                        <span class="summary-label">
+                            Citas completadas
+                        </span>
+
+                        <strong id="totalCompletadas">
+                            0
+                        </strong>
+
+                        <p>
+                            Servicios recibidos anteriormente
+                        </p>
+                    </article>
+
+
+                    <article class="summary-card">
+
+                        <span class="summary-label">
+                            Lista de espera
+                        </span>
+
+                        <strong id="totalEspera">
+                            0
+                        </strong>
+
+                        <p>
+                            Solicitudes pendientes
+                        </p>
+                    </article>
+
+                </section>
+
+
+                <!-- PRÓXIMA CITA -->
+                <section class="next-appointment-section">
+
+                    <div class="dashboard-section-title">
+                        <h2>Tu próxima cita</h2>
+                    </div>
+
+                    <article class="next-appointment-card"
+                             id="proximaCitaCard">
+
+                        <div class="appointment-date-block">
+
+                            <span id="proximaMes">---</span>
+
+                            <strong id="proximaDia">--</strong>
+
+                            <span id="proximaAnio">----</span>
+
+                        </div>
+
+
+                        <div class="next-appointment-info">
+
+                            <div class="appointment-title-line">
+
+                                <h3 id="proximaServicio">
+                                    Servicio
+                                </h3>
+
+                                <span id="proximaEstado"
+                                      class="status status-confirmed">
+                                    Confirmada
+                                </span>
+
+                            </div>
+
+                            <p id="proximaNegocio">
+                                Estudio Nube
+                            </p>
+
+                            <div class="appointment-meta">
+
+                                <span id="proximaFecha">
+                                    Fecha
+                                </span>
+
+                                <span id="proximaHora">
+                                    Hora
+                                </span>
+
+                                <span id="proximaDuracion">
+                                    Duración
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <a href="mis-citas.html"
+                           class="appointment-detail-link">
+                            Ver detalle
+                        </a>
+
+                    </article>
+
+                </section>
+
+
+                <!-- TABLA DINÁMICA -->
+                <section class="appointments-section">
+
+                    <div class="dashboard-section-title">
+
+                        <div>
+                            <h2>Mis próximas citas</h2>
+
+                            <p>
+                                Reservaciones que tenés
+                                programadas.
+                            </p>
+                        </div>
+
+                        <a href="mis-citas.html"
+                           class="section-link">
+                            Ver todas
+                        </a>
+
+                    </div>
+
+
+                    <div class="appointments-table-wrapper">
+
+                        <table class="appointments-table">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">
+                                        Servicio
+                                    </th>
+
+                                    <th scope="col">
+                                        Fecha
+                                    </th>
+
+                                    <th scope="col">
+                                        Hora
+                                    </th>
+
+                                    <th scope="col">
+                                        Estado
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="citasDashboardBody">
+
+                                <!-- Las citas se cargarán
+                                     mediante JavaScript -->
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <p id="sinProximas"
+                       class="demo-data-note"
+                       hidden>
+                        No tenés citas próximas.
+                        Podés crear una reservación
+                        desde el menú.
+                    </p>
+
+                    <p class="demo-data-note">
+                        Información de demostración.
+                    </p>
+
+                </section>
+
+
+                <!-- ACCESOS RÁPIDOS -->
+                <section class="quick-access-section">
+
+                    <div class="dashboard-section-title">
+                        <h2>¿Qué necesitás hacer?</h2>
+                    </div>
+
+                    <div class="quick-access-grid">
+
+                        <a href="reservar.html"
+                           class="quick-access-card">
+
+                            <span class="quick-access-number">
+                                01
+                            </span>
+
+                            <h3>Reservar una cita</h3>
+
+                            <p>
+                                Seleccioná un servicio,
+                                consultá la disponibilidad
+                                y elegí un horario.
+                            </p>
+
+                            <span class="quick-access-action">
+                                Reservar
+                            </span>
+                        </a>
+
+
+                        <a href="mis-citas.html"
+                           class="quick-access-card">
+
+                            <span class="quick-access-number">
+                                02
+                            </span>
+
+                            <h3>Gestionar mis citas</h3>
+
+                            <p>
+                                Revisá tus reservaciones,
+                                modificá horarios o
+                                cancelá una cita.
+                            </p>
+
+                            <span class="quick-access-action">
+                                Consultar citas
+                            </span>
+                        </a>
+
+
+                        <a href="lista-espera.html"
+                           class="quick-access-card">
+
+                            <span class="quick-access-number">
+                                03
+                            </span>
+
+                            <h3>Lista de espera</h3>
+
+                            <p>
+                                Solicitá que te contacten
+                                cuando se libere un espacio.
+                            </p>
+
+                            <span class="quick-access-action">
+                                Ver lista de espera
+                            </span>
+                        </a>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

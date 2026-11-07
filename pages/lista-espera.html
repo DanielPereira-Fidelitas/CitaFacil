@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Lista de espera | CitaFácil</title>
+
+    <link rel="stylesheet" href="../css/styles.css">
+
+    <script src="../js/cliente.js"></script>
+    <script src="../js/lista-espera.js" defer></script>
+</head>
+
+<body class="app-page">
+
+    <div class="app-shell" id="clienteApp" hidden>
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+                <div class="app-brand">
+                    <span class="logo-icon">CF</span>
+                    <span class="logo-name">CitaFácil</span>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+
+                <p class="sidebar-label">MI ESPACIO</p>
+
+                <nav class="sidebar-nav"
+                     aria-label="Menú del cliente">
+
+                    <a href="cliente.html" class="nav-item">
+                        Inicio
+                    </a>
+
+                    <a href="reservar.html" class="nav-item">
+                        Reservar cita
+                    </a>
+
+                    <a href="mis-citas.html" class="nav-item">
+                        Mis citas
+                    </a>
+
+                    <a href="lista-espera.html"
+                       class="nav-item active"
+                       aria-current="page">
+                        Lista de espera
+                    </a>
+
+                </nav>
+
+            </div>
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-account">
+
+                    <span class="account-avatar"
+                          id="sidebarAvatar">
+                        UP
+                    </span>
+
+                    <div class="account-details">
+                        <strong id="sidebarNombre">
+                            Usuario de prueba
+                        </strong>
+                        <span>Cliente</span>
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        id="logoutButton"
+                        class="logout-button">
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="dashboard-main">
+
+            <header class="dashboard-topbar">
+
+                <div class="topbar-business">
+                    <span class="business-indicator"></span>
+                    <span>Estudio Nube</span>
+                </div>
+
+                <div class="topbar-user">
+
+                    <span class="topbar-avatar"
+                          id="topbarAvatar">
+                        UP
+                    </span>
+
+                    <span id="topbarNombre">
+                        Usuario de prueba
+                    </span>
+
+                </div>
+
+            </header>
+
+
+            <div class="dashboard-content">
+
+                <!-- ENCABEZADO -->
+                <section class="dashboard-welcome">
+
+                    <div>
+                        <p class="dashboard-eyebrow">
+                            MIS SOLICITUDES
+                        </p>
+
+                        <h1>Lista de espera</h1>
+
+                        <p>
+                            ¿No encontraste disponibilidad?
+                            Registrá el servicio y el día
+                            que necesitás.
+                        </p>
+                    </div>
+
+                    <a href="reservar.html"
+                       class="waitlist-text-link">
+                        Consultar horarios
+                    </a>
+
+                </section>
+
+
+                <div class="waitlist-layout">
+
+                    <!-- FORMULARIO -->
+                    <section class="waitlist-card"
+                             aria-labelledby="esperaTitulo">
+
+                        <div class="waitlist-card-heading">
+
+                            <h2 id="esperaTitulo">
+                                Solicitar un espacio
+                            </h2>
+
+                            <p>
+                                El negocio podrá revisar tu
+                                solicitud y contactarte cuando
+                                se libere un horario.
+                            </p>
+
+                        </div>
+
+
+                        <form id="esperaForm" novalidate>
+
+                            <!-- SERVICIO -->
+                            <div class="form-group">
+
+                                <label for="esperaServicio">
+                                    Servicio
+                                </label>
+
+                                <select id="esperaServicio"
+                                        name="servicio"
+                                        required>
+
+                                    <option value="">
+                                        Seleccioná un servicio
+                                    </option>
+
+                                    <option value="corte">
+                                        Corte de cabello · 45 minutos
+                                    </option>
+
+                                    <option value="peinado">
+                                        Corte y peinado · 60 minutos
+                                    </option>
+
+                                    <option value="tratamiento">
+                                        Tratamiento capilar · 90 minutos
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <!-- FECHA -->
+                            <div class="form-group">
+
+                                <label for="esperaFecha">
+                                    Fecha deseada
+                                </label>
+
+                                <input type="date"
+                                       id="esperaFecha"
+                                       name="fecha"
+                                       required>
+
+                                <p class="waitlist-field-hint">
+                                    Estudio Nube atiende de
+                                    lunes a sábado.
+                                </p>
+
+                            </div>
+
+
+                            <!-- MENSAJES -->
+                            <p id="esperaMessage"
+                               class="form-message"
+                               role="status"
+                               aria-live="polite">
+                            </p>
+
+
+                            <!-- BOTÓN -->
+                            <button type="submit"
+                                    class="dashboard-primary-btn waitlist-submit">
+                                Registrar solicitud
+                            </button>
+
+                        </form>
+
+                    </section>
+
+
+                    <!-- INFORMACIÓN DEL PROCESO -->
+                    <aside class="waitlist-info"
+                           aria-labelledby="esperaInfoTitulo">
+
+                        <h2 id="esperaInfoTitulo">
+                            ¿Cómo funciona?
+                        </h2>
+
+                        <ol>
+                            <li>
+                                Buscá primero un horario
+                                desde <strong>Reservar cita</strong>.
+                            </li>
+
+                            <li>
+                                Si no encontrás disponibilidad,
+                                registrá el servicio y la fecha
+                                que necesitás.
+                            </li>
+
+                            <li>
+                                El administrador revisará la lista
+                                y podrá contactarte si se libera
+                                un espacio.
+                            </li>
+                        </ol>
+
+                        <p>
+                            El ingreso a la lista de espera
+                            no constituye una cita confirmada.
+                        </p>
+
+                    </aside>
+
+                </div>
+
+
+                <!-- HISTORIAL DE SOLICITUDES -->
+                <section class="waitlist-card waitlist-history"
+                         aria-labelledby="misSolicitudesTitulo">
+
+                    <div class="waitlist-card-heading">
+
+                        <h2 id="misSolicitudesTitulo">
+                            Mis solicitudes
+                        </h2>
+
+                        <p>
+                            Seguimiento de las fechas
+                            que solicitaste.
+                        </p>
+
+                    </div>
+
+
+                    <div class="appointments-table-wrapper">
+
+                        <table class="appointments-table waitlist-table">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">
+                                        Servicio
+                                    </th>
+
+                                    <th scope="col">
+                                        Fecha deseada
+                                    </th>
+
+                                    <th scope="col">
+                                        Estado
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="esperaTabla">
+
+                                <!-- Solicitudes cargadas
+                                     mediante JavaScript -->
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <p id="esperaVacia"
+                       class="waitlist-empty"
+                       hidden>
+                        Todavía no tenés solicitudes
+                        en lista de espera.
+                    </p>
+
+
+                    <p class="demo-data-note">
+                        Solicitudes de demostración.
+                        La disponibilidad definitiva y
+                        el contacto con clientes serán
+                        gestionados por el backend.
+                    </p>
+
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

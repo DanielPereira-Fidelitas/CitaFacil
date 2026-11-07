@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Gestión de servicios | CitaFácil</title>
+
+    <link rel="stylesheet" href="../css/styles.css">
+
+    <script src="../js/admin-servicios.js"></script>
+</head>
+
+<body class="app-page">
+
+    <div class="app-shell" id="adminApp" hidden>
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+                <div class="app-brand">
+                    <span class="logo-icon">CF</span>
+                    <span class="logo-name">CitaFácil</span>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+
+                <p class="sidebar-label">ADMINISTRACIÓN</p>
+
+                <nav class="sidebar-nav"
+                     aria-label="Menú administrativo">
+
+                    <a href="admin.html" class="nav-item">
+                        Inicio
+                    </a>
+
+                    <a href="admin.html#agenda" class="nav-item">
+                        Agenda general
+                    </a>
+
+                    <a href="admin.html#solicitudes" class="nav-item">
+                        Lista de espera
+                    </a>
+
+                    <a href="servicios.html"
+                       class="nav-item active"
+                       aria-current="page">
+                        Servicios
+                    </a>
+
+                    <a href="clientes.html" class="nav-item">
+    Clientes
+</a>
+
+<a href="horarios.html" class="nav-item">
+    Horarios
+</a>
+
+<a href="recordatorios.html" class="nav-item">
+    Recordatorios
+</a>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-account">
+
+                    <span class="account-avatar"
+                          id="sidebarAvatar">AP</span>
+
+                    <div class="account-details">
+                        <strong id="sidebarNombre">
+                            Administrador
+                        </strong>
+                        <span>Administrador</span>
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        id="logoutButton"
+                        class="logout-button">
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- CONTENIDO -->
+        <main class="dashboard-main">
+
+            <header class="dashboard-topbar">
+
+                <div class="topbar-business">
+                    <span class="business-indicator"></span>
+                    <span>Estudio Nube</span>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="topbar-avatar"
+                          id="topbarAvatar">AP</span>
+
+                    <span id="topbarNombre">
+                        Administrador
+                    </span>
+                </div>
+
+            </header>
+
+
+            <div class="dashboard-content">
+
+                <!-- TÍTULO -->
+                <section class="dashboard-welcome">
+
+                    <div>
+                        <p class="dashboard-eyebrow">
+                            ADMINISTRACIÓN
+                        </p>
+
+                        <h1>Gestión de servicios</h1>
+
+                        <p>
+                            Administrá los servicios que ofrece
+                            Estudio Nube y configurá su duración.
+                        </p>
+                    </div>
+
+                </section>
+
+
+                <!-- RESUMEN -->
+                <section class="dashboard-summary"
+                         aria-label="Resumen de servicios">
+
+                    <article class="summary-card">
+                        <span class="summary-label">
+                            Total de servicios
+                        </span>
+
+                        <strong id="totalServicios">0</strong>
+
+                        <p>Servicios registrados</p>
+                    </article>
+
+                    <article class="summary-card">
+                        <span class="summary-label">
+                            Servicios activos
+                        </span>
+
+                        <strong id="serviciosActivos">0</strong>
+
+                        <p>Disponibles para ofrecer</p>
+                    </article>
+
+                    <article class="summary-card">
+                        <span class="summary-label">
+                            Servicios inactivos
+                        </span>
+
+                        <strong id="serviciosInactivos">0</strong>
+
+                        <p>No disponibles para nuevas reservas</p>
+                    </article>
+
+                </section>
+
+
+                <!-- LISTADO Y FORMULARIO -->
+                <div class="admin-services-layout">
+
+                    <!-- LISTA DE SERVICIOS -->
+                    <section class="admin-panel"
+                             aria-labelledby="listaServiciosTitulo">
+
+                        <div class="admin-panel-heading">
+
+                            <h2 id="listaServiciosTitulo">
+                                Servicios registrados
+                            </h2>
+
+                            <p>
+                                Consultá y actualizá los servicios
+                                del negocio.
+                            </p>
+
+                        </div>
+
+
+                        <div class="appointments-table-wrapper">
+
+                            <table class="appointments-table
+                                          admin-services-table">
+
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Servicio</th>
+                                        <th scope="col">Duración</th>
+                                        <th scope="col">Estado</th>
+                                        <th scope="col">Acciones</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="tablaServicios">
+
+                                    <!-- Datos desde JavaScript -->
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <p id="serviciosMessage"
+                           class="form-message admin-services-message"
+                           role="status"
+                           aria-live="polite">
+                        </p>
+
+                        <p class="demo-data-note">
+                            Los cambios se guardan en este
+                            navegador para la demostración.
+                        </p>
+
+                    </section>
+
+
+                    <!-- FORMULARIO -->
+                    <section class="admin-panel"
+                             id="panelFormularioServicio"
+                             aria-labelledby="tituloFormularioServicio">
+
+                        <div class="admin-panel-heading">
+
+                            <h2 id="tituloFormularioServicio">
+                                Nuevo servicio
+                            </h2>
+
+                            <p id="descripcionFormularioServicio">
+                                Completá los datos para agregar
+                                un servicio al catálogo.
+                            </p>
+
+                        </div>
+
+
+                        <form id="servicioForm" novalidate>
+
+                            <input type="hidden"
+                                   id="servicioId">
+
+                            <!-- NOMBRE -->
+                            <div class="form-group">
+
+                                <label for="servicioNombre">
+                                    Nombre del servicio
+                                </label>
+
+                                <input type="text"
+                                       id="servicioNombre"
+                                       name="nombre"
+                                       placeholder="Ej. Corte de cabello"
+                                       maxlength="80"
+                                       required>
+
+                            </div>
+
+
+                            <!-- DESCRIPCIÓN -->
+                            <div class="form-group">
+
+                                <label for="servicioDescripcion">
+                                    Descripción
+                                </label>
+
+                                <textarea id="servicioDescripcion"
+                                          name="descripcion"
+                                          rows="4"
+                                          maxlength="200"
+                                          placeholder="Describí brevemente el servicio"
+                                          required></textarea>
+
+                            </div>
+
+
+                            <!-- DURACIÓN -->
+                            <div class="form-group">
+
+                                <label for="servicioDuracion">
+                                    Duración en minutos
+                                </label>
+
+                                <input type="number"
+                                       id="servicioDuracion"
+                                       name="duracion"
+                                       placeholder="Ej. 45"
+                                       min="15"
+                                       max="240"
+                                       step="5"
+                                       required>
+
+                                <p class="admin-field-note">
+                                    Entre 15 y 240 minutos,
+                                    en intervalos de 5 minutos.
+                                </p>
+
+                            </div>
+
+
+                            <p id="formServicioMessage"
+                               class="form-message"
+                               role="status"
+                               aria-live="polite">
+                            </p>
+
+
+                            <div class="admin-form-actions">
+
+                                <button type="button"
+                                        id="cancelarEdicionServicio"
+                                        class="booking-back-btn"
+                                        hidden>
+                                    Cancelar edición
+                                </button>
+
+                                <button type="submit"
+                                        id="guardarServicio"
+                                        class="dashboard-primary-btn">
+                                    Agregar servicio
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

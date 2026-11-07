@@ -1,0 +1,351 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Gestión de clientes | CitaFácil</title>
+
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="../js/admin-clientes.js"></script>
+</head>
+
+<body class="app-page">
+
+    <div class="app-shell" id="adminApp" hidden>
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+                <div class="app-brand">
+                    <span class="logo-icon">CF</span>
+                    <span class="logo-name">CitaFácil</span>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+
+                <p class="sidebar-label">ADMINISTRACIÓN</p>
+
+                <nav class="sidebar-nav"
+                     aria-label="Menú administrativo">
+
+                    <a href="admin.html" class="nav-item">
+                        Inicio
+                    </a>
+
+                    <a href="admin.html#agenda" class="nav-item">
+                        Agenda general
+                    </a>
+
+                    <a href="admin.html#solicitudes" class="nav-item">
+                        Lista de espera
+                    </a>
+
+                    <a href="servicios.html" class="nav-item">
+                        Servicios
+                    </a>
+
+                    <a href="clientes.html"
+                       class="nav-item active"
+                       aria-current="page">
+                        Clientes
+                    </a>
+
+       <a href="horarios.html" class="nav-item">
+    Horarios
+</a>
+<a href="recordatorios.html" class="nav-item">
+    Recordatorios
+</a>
+
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+
+                <div class="sidebar-account">
+                    <span class="account-avatar"
+                          id="sidebarAvatar">AP</span>
+
+                    <div class="account-details">
+                        <strong id="sidebarNombre">
+                            Administrador
+                        </strong>
+                        <span>Administrador</span>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="logout-button"
+                        id="logoutButton">
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="dashboard-main">
+
+            <header class="dashboard-topbar">
+
+                <div class="topbar-business">
+                    <span class="business-indicator"></span>
+                    <span>Estudio Nube</span>
+                </div>
+
+                <div class="topbar-user">
+                    <span class="topbar-avatar"
+                          id="topbarAvatar">AP</span>
+
+                    <span id="topbarNombre">
+                        Administrador
+                    </span>
+                </div>
+
+            </header>
+
+
+            <div class="dashboard-content">
+
+                <!-- TÍTULO -->
+                <section class="dashboard-welcome">
+
+                    <div>
+                        <p class="dashboard-eyebrow">
+                            ADMINISTRACIÓN
+                        </p>
+
+                        <h1>Gestión de clientes</h1>
+
+                        <p>
+                            Consultá los clientes registrados
+                            y mantené actualizada su información
+                            de contacto.
+                        </p>
+                    </div>
+
+                </section>
+
+
+                <!-- RESUMEN -->
+                <section class="admin-clientes-summary">
+
+                    <article class="summary-card">
+                        <span class="summary-label">
+                            Clientes registrados
+                        </span>
+
+                        <strong id="totalClientes">0</strong>
+
+                        <p>Perfiles en la demostración</p>
+                    </article>
+
+                    <article class="summary-card">
+                        <span class="summary-label">
+                            Contactos con teléfono
+                        </span>
+
+                        <strong id="clientesConTelefono">0</strong>
+
+                        <p>Clientes con número registrado</p>
+                    </article>
+
+                </section>
+
+
+                <div class="admin-clientes-layout">
+
+                    <!-- LISTADO -->
+                    <section class="admin-panel"
+                             aria-labelledby="listadoClientesTitulo">
+
+                        <div class="admin-panel-heading">
+
+                            <h2 id="listadoClientesTitulo">
+                                Clientes registrados
+                            </h2>
+
+                            <p>
+                                Buscá un cliente por nombre
+                                o correo electrónico.
+                            </p>
+                        </div>
+
+                        <div class="admin-clientes-toolbar">
+
+                            <label for="buscarCliente">
+                                Buscar cliente
+                            </label>
+
+                            <input type="search"
+                                   id="buscarCliente"
+                                   placeholder="Nombre o correo electrónico"
+                                   autocomplete="off">
+
+                        </div>
+
+
+                        <div class="appointments-table-wrapper">
+
+                            <table class="appointments-table
+                                          admin-clientes-table">
+
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Correo</th>
+                                        <th scope="col">Teléfono</th>
+                                        <th scope="col">Acciones</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="tablaClientes">
+                                    <!-- Datos desde JavaScript -->
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <p id="clientesMessage"
+                           class="form-message admin-clientes-message"
+                           role="status"
+                           aria-live="polite">
+                        </p>
+
+                        <p class="demo-data-note">
+                            Información de demostración.
+                            La versión final utilizará MySQL.
+                        </p>
+
+                    </section>
+
+
+                    <!-- FORMULARIO DE EDICIÓN -->
+                    <section class="admin-panel"
+                             id="panelEditarCliente"
+                             aria-labelledby="editarClienteTitulo">
+
+                        <div class="admin-panel-heading">
+
+                            <h2 id="editarClienteTitulo">
+                                Información del cliente
+                            </h2>
+
+                            <p>
+                                Seleccioná un cliente de la tabla
+                                para actualizar sus datos.
+                            </p>
+
+                        </div>
+
+
+                        <form id="editarClienteForm"
+                              novalidate>
+
+                            <input type="hidden"
+                                   id="clienteId">
+
+                            <!-- NOMBRE -->
+                            <div class="form-group">
+
+                                <label for="clienteNombre">
+                                    Nombre completo
+                                </label>
+
+                                <input type="text"
+                                       id="clienteNombre"
+                                       placeholder="Nombre y apellidos"
+                                       maxlength="100"
+                                       required
+                                       disabled>
+
+                            </div>
+
+
+                            <!-- CORREO -->
+                            <div class="form-group">
+
+                                <label for="clienteCorreo">
+                                    Correo electrónico
+                                </label>
+
+                                <input type="email"
+                                       id="clienteCorreo"
+                                       placeholder="Correo del cliente"
+                                       readonly
+                                       disabled>
+
+                                <p class="admin-clientes-note">
+                                    El correo de acceso permanece
+                                    fijo durante esta demostración.
+                                </p>
+
+                            </div>
+
+
+                            <!-- TELÉFONO -->
+                            <div class="form-group">
+
+                                <label for="clienteTelefono">
+                                    Número de teléfono
+                                </label>
+
+                                <input type="tel"
+                                       id="clienteTelefono"
+                                       placeholder="8888-8888"
+                                       maxlength="15"
+                                       disabled>
+
+                                <p class="admin-clientes-note">
+                                    Opcional. Utilizá ocho dígitos.
+                                </p>
+
+                            </div>
+
+
+                            <p id="editarClienteMessage"
+                               class="form-message"
+                               role="status"
+                               aria-live="polite">
+                            </p>
+
+
+                            <div class="admin-form-actions">
+
+                                <button type="button"
+                                        id="cancelarCliente"
+                                        class="booking-back-btn"
+                                        hidden>
+                                    Cancelar
+                                </button>
+
+                                <button type="submit"
+                                        id="guardarCliente"
+                                        class="dashboard-primary-btn"
+                                        disabled>
+                                    Guardar cambios
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

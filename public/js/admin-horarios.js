@@ -1,651 +1,652 @@
+document.addEventListener("DOMContentLoaded", function () {
 
-/*
- * CitaFácil - Configuración de horarios
- * Requisito RF-05.
- *
- * Datos de demostración en localStorage.
- * PHP y MySQL reemplazarán esta implementación.
- */
+    const dias = [
+        { numero: 1, nombre: "Lunes" },
+        { numero: 2, nombre: "Martes" },
+        { numero: 3, nombre: "Miércoles" },
+        { numero: 4, nombre: "Jueves" },
+        { numero: 5, nombre: "Viernes" },
+        { numero: 6, nombre: "Sábado" },
+        { numero: 0, nombre: "Domingo" }
+    ];
 
-// ==========================================
-// VALIDAR PERFIL ADMINISTRATIVO
-// ==========================================
-
-let sesionHorariosAdmin = null;
-
-try {
-    sesionHorariosAdmin = JSON.parse(
-        sessionStorage.getItem("citafacilSesionDemo")
-    );
-} catch (error) {
-    sesionHorariosAdmin = null;
-}
-
-if (
-    !sesionHorariosAdmin ||
-    sesionHorariosAdmin.rol !== "administrador"
-) {
-
-    window.location.replace("../index.html");
-
-} else {
-
-    document.addEventListener("DOMContentLoaded", function () {
-
-        const CLAVE_HORARIOS = "citafacilHorariosDemo";
-
-        const dias = [
-            { numero: 1, nombre: "Lunes" },
-            { numero: 2, nombre: "Martes" },
-            { numero: 3, nombre: "Miércoles" },
-            { numero: 4, nombre: "Jueves" },
-            { numero: 5, nombre: "Viernes" },
-            { numero: 6, nombre: "Sábado" },
-            { numero: 0, nombre: "Domingo" }
-        ];
-
-        const formulario = document.getElementById(
-            "horariosForm"
-        );
-
-        const contenedor = document.getElementById(
-            "horariosDias"
-        );
-
-        const mensaje = document.getElementById(
-            "horariosMessage"
-        );
-
-        const botonDescartar = document.getElementById(
-            "descartarHorarios"
-        );
+    const formulario = document.getElementById("horariosForm");
+    const contenedor = document.getElementById("horariosDias");
+    const mensaje = document.getElementById("horariosMessage");
+    const botonDescartar = document.getElementById("descartarHorarios");
+    const botonGuardar = document.getElementById("guardarHorarios");
 
 
-        // ======================================
-        // PERFIL DEL ADMINISTRADOR
-        // ======================================
+    // ======================================
+    // CONSULTAR HORARIOS
+    // ======================================
 
-        const nombreAdmin =
-            sesionHorariosAdmin.nombre || "Administrador";
+    async function cargarHorarios() {
 
-        const iniciales = nombreAdmin
-            .split(" ")
-            .filter(function (palabra) {
-                return palabra.length > 0;
-            })
-            .slice(0, 2)
-            .map(function (palabra) {
-                return palabra.charAt(0);
-            })
-            .join("")
-            .toUpperCase();
+        try {
 
-        document.getElementById(
-            "sidebarNombre"
-        ).textContent = nombreAdmin;
+            const respuesta = await fetch(
+                BASE_URL + "/horario/listar"
+            );
 
-        document.getElementById(
-            "topbarNombre"
-        ).textContent = nombreAdmin;
+            if (!respuesta.ok) {
+                throw new Error("Error al consultar los horarios.");
+            }
 
-        document.getElementById(
-            "sidebarAvatar"
-        ).textContent = iniciales;
+            const datos = await respuesta.json();
 
-        document.getElementById(
-            "topbarAvatar"
-        ).textContent = iniciales;
+            if (!Array.isArray(datos) || datos.length !== 7) {
+                throw new Error("Configuración de horarios incompleta.");
+            }
 
-
-        // ======================================
-        // HORARIOS INICIALES
-        // ======================================
-
-        function horariosIniciales() {
-
-            return dias.map(function (dia) {
+            const horarios = datos.map(function (horario) {
 
                 return {
-                    dia: dia.numero,
-                    activo: dia.numero !== 0,
-                    apertura: "09:00",
-                    cierre: "17:00",
-                    descansoInicio: "12:00",
-                    descansoFin: "13:00"
+                    dia: Number(horario.dia_semana) === 7
+                        ? 0
+                        : Number(horario.dia_semana),
+
+                    activo: Number(horario.activo) === 1,
+
+                    apertura: horario.hora_apertura.substring(0, 5),
+
+                    cierre: horario.hora_cierre.substring(0, 5),
+
+                    descansoInicio: horario.descanso_inicio
+                        ? horario.descanso_inicio.substring(0, 5)
+                        : "",
+
+                    descansoFin: horario.descanso_fin
+                        ? horario.descanso_fin.substring(0, 5)
+                        : ""
                 };
 
             });
+
+            mostrarHorarios(horarios);
+
+            botonGuardar.disabled = false;
+
+            return true;
+
+        } catch (error) {
+
+            console.error(error);
+
+            botonGuardar.disabled = true;
+
+            mostrarMensaje(
+                "No fue posible consultar los horarios."
+            );
+
+            return false;
         }
+    }
 
 
-        // ======================================
-        // LEER Y GUARDAR CONFIGURACIÓN
-        // ======================================
+    // ======================================
+    // GUARDAR CONFIGURACIÓN EN MYSQL
+    // ======================================
 
-        function leerHorarios() {
+    async function guardarConfiguracion(horarios) {
 
-            try {
+        const datos = horarios.map(function (horario) {
 
-                const guardados = localStorage.getItem(
-                    CLAVE_HORARIOS
-                );
+            return {
+                dia_semana: horario.dia === 0
+                    ? 7
+                    : horario.dia,
 
-                if (guardados === null) {
+                activo: horario.activo ? 1 : 0,
 
-                    const iniciales = horariosIniciales();
+                hora_apertura: horario.apertura,
 
-                    localStorage.setItem(
-                        CLAVE_HORARIOS,
-                        JSON.stringify(iniciales)
-                    );
+                hora_cierre: horario.cierre,
 
-                    return iniciales;
-                }
+                descanso_inicio: horario.descansoInicio,
 
-                const datos = JSON.parse(guardados);
+                descanso_fin: horario.descansoFin
+            };
 
-                if (!Array.isArray(datos)) {
-                    return horariosIniciales();
-                }
+        });
 
-                const iniciales = horariosIniciales();
+        const respuesta = await fetch(
+            BASE_URL + "/horario/guardar",
+            {
+                method: "POST",
 
-                // Preservar los siete días, incluso si
-                // algún registro falta en el almacenamiento.
-                return iniciales.map(function (base) {
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-                    const guardado = datos.find(
-                        function (item) {
-                            return item.dia === base.dia;
-                        }
-                    );
-
-                    if (!guardado) {
-                        return base;
-                    }
-
-                    return {
-                        dia: base.dia,
-                        activo: guardado.activo === true,
-                        apertura: guardado.apertura ?? base.apertura,
-                        cierre: guardado.cierre ?? base.cierre,
-                        descansoInicio:
-                            guardado.descansoInicio ?? "",
-                        descansoFin:
-                            guardado.descansoFin ?? ""
-                    };
-                });
-
-            } catch (error) {
-                return horariosIniciales();
+                body: JSON.stringify(datos)
             }
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("Error al guardar los horarios.");
         }
 
-
-        function guardarConfiguracion(horarios) {
-
-            try {
-
-                localStorage.setItem(
-                    CLAVE_HORARIOS,
-                    JSON.stringify(horarios)
-                );
-
-                return true;
-
-            } catch (error) {
-                return false;
-            }
-        }
+        return await respuesta.json();
+    }
 
 
-        // ======================================
-        // MENSAJES
-        // ======================================
+    // ======================================
+    // MENSAJES
+    // ======================================
 
-        function mostrarMensaje(texto, tipo = "error") {
+    function mostrarMensaje(texto, tipo = "error") {
 
-            mensaje.textContent = texto;
-            mensaje.className =
-                "form-message schedule-message " + tipo;
-        }
+        mensaje.textContent = texto;
 
-
-        function limpiarMensaje() {
-
-            mensaje.textContent = "";
-            mensaje.className =
-                "form-message schedule-message";
-        }
+        mensaje.className =
+            "form-message schedule-message " + tipo;
+    }
 
 
-        // ======================================
-        // CREAR FILAS DE LOS SIETE DÍAS
-        // ======================================
+    function limpiarMensaje() {
 
-        function crearFilas() {
+        mensaje.textContent = "";
 
-            contenedor.replaceChildren();
+        mensaje.className =
+            "form-message schedule-message";
+    }
 
-            dias.forEach(function (dia) {
 
-                const fila = document.createElement("div");
-                fila.className = "schedule-day";
-                fila.dataset.dia = String(dia.numero);
+    // ======================================
+    // CREAR FILAS DE LOS SIETE DÍAS
+    // ======================================
 
-                // INTERRUPTOR DEL DÍA
-                const etiquetaDia = document.createElement("label");
-                etiquetaDia.className = "schedule-day-toggle";
+    function crearFilas() {
 
-                const checkbox = document.createElement("input");
-                checkbox.type = "checkbox";
-                checkbox.dataset.campo = "activo";
+        contenedor.replaceChildren();
 
-                const nombre = document.createElement("span");
-                nombre.textContent = dia.nombre;
+        dias.forEach(function (dia) {
 
-                etiquetaDia.appendChild(checkbox);
-                etiquetaDia.appendChild(nombre);
+            const fila = document.createElement("div");
 
-                fila.appendChild(etiquetaDia);
+            fila.className = "schedule-day";
+            fila.dataset.dia = String(dia.numero);
 
-                // CAMPOS DE HORAS
-                const campos = [
-                    ["apertura", "Apertura"],
-                    ["cierre", "Cierre"],
-                    ["descansoInicio", "Inicio descanso"],
-                    ["descansoFin", "Fin descanso"]
-                ];
 
-                campos.forEach(function (campo) {
+            // INTERRUPTOR DEL DÍA
 
-                    const etiqueta = document.createElement("label");
-                    etiqueta.className = "schedule-time-field";
+            const etiquetaDia = document.createElement("label");
 
-                    const texto = document.createElement("span");
-                    texto.textContent = campo[1];
+            etiquetaDia.className = "schedule-day-toggle";
 
-                    const input = document.createElement("input");
-                    input.type = "time";
-                    input.step = "1800";
-                    input.dataset.campo = campo[0];
+            const checkbox = document.createElement("input");
 
-                    etiqueta.appendChild(texto);
-                    etiqueta.appendChild(input);
+            checkbox.type = "checkbox";
+            checkbox.dataset.campo = "activo";
 
-                    fila.appendChild(etiqueta);
-                });
+            const nombre = document.createElement("span");
 
-                contenedor.appendChild(fila);
+            nombre.textContent = dia.nombre;
+
+            etiquetaDia.appendChild(checkbox);
+            etiquetaDia.appendChild(nombre);
+
+            fila.appendChild(etiquetaDia);
+
+
+            // CAMPOS DE HORAS
+
+            const campos = [
+                ["apertura", "Apertura"],
+                ["cierre", "Cierre"],
+                ["descansoInicio", "Inicio descanso"],
+                ["descansoFin", "Fin descanso"]
+            ];
+
+            campos.forEach(function (campo) {
+
+                const etiqueta = document.createElement("label");
+
+                etiqueta.className = "schedule-time-field";
+
+                const texto = document.createElement("span");
+
+                texto.textContent = campo[1];
+
+                const input = document.createElement("input");
+
+                input.type = "time";
+                input.step = "1800";
+                input.dataset.campo = campo[0];
+
+                etiqueta.appendChild(texto);
+                etiqueta.appendChild(input);
+
+                fila.appendChild(etiqueta);
             });
-        }
+
+            contenedor.appendChild(fila);
+        });
+    }
 
 
-        // ======================================
-        // CONTROLAR CAMPOS HABILITADOS
-        // ======================================
+    // ======================================
+    // CONTROLAR CAMPOS HABILITADOS
+    // ======================================
 
-        function actualizarEstadoFila(fila) {
+    function actualizarEstadoFila(fila) {
 
-            const activo = fila.querySelector(
+        const activo = fila.querySelector(
+            '[data-campo="activo"]'
+        ).checked;
+
+        fila.classList.toggle(
+            "schedule-day-closed",
+            !activo
+        );
+
+        fila.querySelectorAll(
+            'input[type="time"]'
+        ).forEach(function (input) {
+
+            input.disabled = !activo;
+
+        });
+    }
+
+
+    // ======================================
+    // ACTUALIZAR CONTADORES
+    // ======================================
+
+    function actualizarContadores() {
+
+        const abiertos = contenedor.querySelectorAll(
+            '[data-campo="activo"]:checked'
+        ).length;
+
+        document.getElementById(
+            "totalDiasAbiertos"
+        ).textContent = abiertos;
+
+        document.getElementById(
+            "totalDiasCerrados"
+        ).textContent = 7 - abiertos;
+    }
+
+
+    // ======================================
+    // MOSTRAR CONFIGURACIÓN GUARDADA
+    // ======================================
+
+    function mostrarHorarios(horarios) {
+
+        contenedor.querySelectorAll(
+            ".schedule-day"
+        ).forEach(function (fila) {
+
+            const numeroDia = Number(fila.dataset.dia);
+
+            const horario = horarios.find(function (item) {
+
+                return item.dia === numeroDia;
+
+            });
+
+            if (!horario) {
+                return;
+            }
+
+            fila.querySelector(
                 '[data-campo="activo"]'
-            ).checked;
+            ).checked = horario.activo;
 
-            fila.classList.toggle(
-                "schedule-day-closed",
-                !activo
-            );
+            fila.querySelector(
+                '[data-campo="apertura"]'
+            ).value = horario.apertura;
 
-            fila.querySelectorAll(
-                'input[type="time"]'
-            ).forEach(function (input) {
-                input.disabled = !activo;
-            });
-        }
+            fila.querySelector(
+                '[data-campo="cierre"]'
+            ).value = horario.cierre;
 
+            fila.querySelector(
+                '[data-campo="descansoInicio"]'
+            ).value = horario.descansoInicio;
 
-        function actualizarContadores() {
+            fila.querySelector(
+                '[data-campo="descansoFin"]'
+            ).value = horario.descansoFin;
 
-            const abiertos = contenedor.querySelectorAll(
-                '[data-campo="activo"]:checked'
-            ).length;
+            actualizarEstadoFila(fila);
 
-            document.getElementById(
-                "totalDiasAbiertos"
-            ).textContent = abiertos;
+        });
 
-            document.getElementById(
-                "totalDiasCerrados"
-            ).textContent = 7 - abiertos;
-        }
+        actualizarContadores();
+    }
 
 
-        // ======================================
-        // MOSTRAR CONFIGURACIÓN GUARDADA
-        // ======================================
+    // ======================================
+    // LEER LOS VALORES DEL FORMULARIO
+    // ======================================
 
-        function mostrarHorarios(horarios) {
+    function obtenerValores() {
 
-            contenedor.querySelectorAll(
-                ".schedule-day"
-            ).forEach(function (fila) {
+        return Array.from(
+            contenedor.querySelectorAll(".schedule-day")
+        ).map(function (fila) {
 
-                const numeroDia = Number(fila.dataset.dia);
+            function valor(campo) {
 
-                const horario = horarios.find(
-                    function (item) {
-                        return item.dia === numeroDia;
-                    }
-                );
+                return fila.querySelector(
+                    '[data-campo="' + campo + '"]'
+                ).value;
+            }
 
-                if (!horario) {
-                    return;
-                }
+            return {
 
-                fila.querySelector(
+                dia: Number(fila.dataset.dia),
+
+                activo: fila.querySelector(
                     '[data-campo="activo"]'
-                ).checked = horario.activo;
+                ).checked,
 
-                fila.querySelector(
-                    '[data-campo="apertura"]'
-                ).value = horario.apertura;
+                apertura: valor("apertura"),
 
-                fila.querySelector(
-                    '[data-campo="cierre"]'
-                ).value = horario.cierre;
+                cierre: valor("cierre"),
 
-                fila.querySelector(
-                    '[data-campo="descansoInicio"]'
-                ).value = horario.descansoInicio;
+                descansoInicio: valor("descansoInicio"),
 
-                fila.querySelector(
-                    '[data-campo="descansoFin"]'
-                ).value = horario.descansoFin;
+                descansoFin: valor("descansoFin")
+            };
 
-                actualizarEstadoFila(fila);
-            });
-
-            actualizarContadores();
-        }
+        });
+    }
 
 
-        // ======================================
-        // LEER LOS VALORES DEL FORMULARIO
-        // ======================================
+    // ======================================
+    // CONVERTIR HORAS A MINUTOS
+    // ======================================
 
-        function obtenerValores() {
+    function horaAMinutos(hora) {
 
-            return Array.from(
-                contenedor.querySelectorAll(".schedule-day")
-            ).map(function (fila) {
-
-                function valor(campo) {
-                    return fila.querySelector(
-                        '[data-campo="' + campo + '"]'
-                    ).value;
-                }
-
-                return {
-                    dia: Number(fila.dataset.dia),
-
-                    activo: fila.querySelector(
-                        '[data-campo="activo"]'
-                    ).checked,
-
-                    apertura: valor("apertura"),
-                    cierre: valor("cierre"),
-                    descansoInicio: valor("descansoInicio"),
-                    descansoFin: valor("descansoFin")
-                };
-            });
-        }
-
-
-        // ======================================
-        // VALIDAR HORARIOS
-        // ======================================
-
-        function horaAMinutos(hora) {
-
-            if (!/^\d{2}:\d{2}$/.test(hora)) {
-                return null;
-            }
-
-            const partes = hora.split(":").map(Number);
-
-            if (
-                partes[0] > 23 ||
-                partes[1] > 59
-            ) {
-                return null;
-            }
-
-            return partes[0] * 60 + partes[1];
-        }
-
-
-        function validarHorarios(horarios) {
-
-            const abiertos = horarios.filter(
-                function (horario) {
-                    return horario.activo;
-                }
-            );
-
-            if (abiertos.length === 0) {
-                return "Habilitá al menos un día de atención.";
-            }
-
-            for (const horario of abiertos) {
-
-                const dia = dias.find(function (item) {
-                    return item.numero === horario.dia;
-                }).nombre;
-
-                const apertura = horaAMinutos(
-                    horario.apertura
-                );
-
-                const cierre = horaAMinutos(
-                    horario.cierre
-                );
-
-                if (
-                    apertura === null ||
-                    cierre === null
-                ) {
-                    return "Completá la apertura y el cierre de " +
-                           dia + ".";
-                }
-
-                if (
-                    apertura % 30 !== 0 ||
-                    cierre % 30 !== 0
-                ) {
-                    return "Utilizá intervalos de 30 minutos " +
-                           "en " + dia + ".";
-                }
-
-                if (apertura >= cierre) {
-                    return "La hora de cierre debe ser " +
-                           "posterior a la apertura en " +
-                           dia + ".";
-                }
-
-                if (cierre - apertura < 30) {
-                    return "El horario de " + dia +
-                           " debe permitir al menos 30 minutos.";
-                }
-
-                const tieneInicio =
-                    horario.descansoInicio !== "";
-
-                const tieneFin =
-                    horario.descansoFin !== "";
-
-                if (tieneInicio !== tieneFin) {
-                    return "Completá ambas horas de descanso " +
-                           "en " + dia + " o dejalas vacías.";
-                }
-
-                if (tieneInicio && tieneFin) {
-
-                    const inicio = horaAMinutos(
-                        horario.descansoInicio
-                    );
-
-                    const fin = horaAMinutos(
-                        horario.descansoFin
-                    );
-
-                    if (inicio === null || fin === null) {
-                        return "Revisá el descanso de " +
-                               dia + ".";
-                    }
-
-                    if (
-                        inicio % 30 !== 0 ||
-                        fin % 30 !== 0
-                    ) {
-                        return "El descanso de " + dia +
-                               " debe usar intervalos " +
-                               "de 30 minutos.";
-                    }
-
-                    if (
-                        inicio < apertura ||
-                        fin > cierre ||
-                        inicio >= fin
-                    ) {
-                        return "El descanso de " + dia +
-                               " debe estar dentro del " +
-                               "horario de atención.";
-                    }
-                }
-            }
-
+        if (!/^\d{2}:\d{2}$/.test(hora)) {
             return null;
         }
 
+        const partes = hora.split(":").map(Number);
 
-        // ======================================
-        // GUARDAR CAMBIOS
-        // ======================================
+        if (
+            partes[0] > 23 ||
+            partes[1] > 59
+        ) {
+            return null;
+        }
 
-        formulario.addEventListener(
-            "submit",
-            function (event) {
+        return partes[0] * 60 + partes[1];
+    }
 
-                event.preventDefault();
-                limpiarMensaje();
 
-                const horarios = obtenerValores();
+    // ======================================
+    // VALIDAR HORARIOS
+    // ======================================
 
-                const error = validarHorarios(horarios);
+    function validarHorarios(horarios) {
 
-                if (error) {
-                    mostrarMensaje(error);
-                    return;
+        const abiertos = horarios.filter(function (horario) {
+
+            return horario.activo;
+
+        });
+
+        if (abiertos.length === 0) {
+
+            return "Habilitá al menos un día de atención.";
+        }
+
+        for (const horario of abiertos) {
+
+            const dia = dias.find(function (item) {
+
+                return item.numero === horario.dia;
+
+            }).nombre;
+
+            const apertura = horaAMinutos(
+                horario.apertura
+            );
+
+            const cierre = horaAMinutos(
+                horario.cierre
+            );
+
+            if (
+                apertura === null ||
+                cierre === null
+            ) {
+
+                return "Completá la apertura y el cierre de " +
+                    dia + ".";
+            }
+
+            if (
+                apertura % 30 !== 0 ||
+                cierre % 30 !== 0
+            ) {
+
+                return "Utilizá intervalos de 30 minutos en " +
+                    dia + ".";
+            }
+
+            if (apertura >= cierre) {
+
+                return "La hora de cierre debe ser posterior " +
+                    "a la apertura en " + dia + ".";
+            }
+
+            if (cierre - apertura < 30) {
+
+                return "El horario de " + dia +
+                    " debe permitir al menos 30 minutos.";
+            }
+
+            const tieneInicio =
+                horario.descansoInicio !== "";
+
+            const tieneFin =
+                horario.descansoFin !== "";
+
+            if (tieneInicio !== tieneFin) {
+
+                return "Completá ambas horas de descanso en " +
+                    dia + " o dejalas vacías.";
+            }
+
+            if (tieneInicio && tieneFin) {
+
+                const inicio = horaAMinutos(
+                    horario.descansoInicio
+                );
+
+                const fin = horaAMinutos(
+                    horario.descansoFin
+                );
+
+                if (inicio === null || fin === null) {
+
+                    return "Revisá el descanso de " + dia + ".";
                 }
 
-                if (!guardarConfiguracion(horarios)) {
-                    mostrarMensaje(
-                        "No fue posible guardar los horarios."
-                    );
-                    return;
+                if (
+                    inicio % 30 !== 0 ||
+                    fin % 30 !== 0
+                ) {
+
+                    return "El descanso de " + dia +
+                        " debe usar intervalos de 30 minutos.";
                 }
 
-                actualizarContadores();
+                if (
+                    inicio < apertura ||
+                    fin > cierre ||
+                    inicio >= fin
+                ) {
+
+                    return "El descanso de " + dia +
+                        " debe estar dentro del horario de atención.";
+                }
+
+                if (inicio === apertura && fin === cierre) {
+
+                    return "El descanso de " + dia +
+                        " no puede ocupar todo el horario de atención.";
+                }
+            }
+        }
+
+        return null;
+    }
+
+
+    // ======================================
+    // GUARDAR CAMBIOS
+    // ======================================
+
+    formulario.addEventListener(
+        "submit",
+        async function (event) {
+
+            event.preventDefault();
+
+            limpiarMensaje();
+
+            const horarios = obtenerValores();
+
+            const error = validarHorarios(horarios);
+
+            if (error) {
+
+                mostrarMensaje(error);
+
+                return;
+            }
+
+            botonGuardar.disabled = true;
+            botonDescartar.disabled = true;
+
+            try {
+
+                const resultado = await guardarConfiguracion(
+                    horarios
+                );
+
+                if (resultado.success) {
+
+                    const actualizado = await cargarHorarios();
+
+                    if (actualizado) {
+
+                        mostrarMensaje(
+                            resultado.message,
+                            "success"
+                        );
+                    }
+
+                } else {
+
+                    mostrarMensaje(resultado.message);
+
+                    botonGuardar.disabled = false;
+                }
+
+            } catch (error) {
+
+                console.error(error);
 
                 mostrarMensaje(
-                    "Horarios actualizados correctamente " +
-                    "en modo demostración.",
-                    "success"
+                    "No fue posible guardar los horarios."
                 );
+
+                botonGuardar.disabled = false;
+
+            } finally {
+
+                botonDescartar.disabled = false;
             }
-        );
+        }
+    );
 
 
-        // ======================================
-        // DESCARTAR CAMBIOS
-        // ======================================
+    // ======================================
+    // DESCARTAR CAMBIOS
+    // ======================================
 
-        botonDescartar.addEventListener(
-            "click",
-            function () {
+    botonDescartar.addEventListener(
+        "click",
+        async function () {
 
-                mostrarHorarios(leerHorarios());
+            limpiarMensaje();
+
+            botonGuardar.disabled = true;
+            botonDescartar.disabled = true;
+
+            const resultado = await cargarHorarios();
+
+            if (resultado) {
 
                 mostrarMensaje(
                     "Se restauró la última configuración guardada.",
                     "success"
                 );
             }
-        );
+
+            botonDescartar.disabled = false;
+        }
+    );
 
 
-        // ======================================
-        // EVENTOS DE LOS CAMPOS
-        // ======================================
+    // ======================================
+    // EVENTOS DE LOS CAMPOS
+    // ======================================
 
-        contenedor.addEventListener(
-            "change",
-            function (event) {
+    contenedor.addEventListener(
+        "change",
+        function (event) {
 
-                const fila = event.target.closest(
-                    ".schedule-day"
-                );
-
-                if (!fila) {
-                    return;
-                }
-
-                if (
-                    event.target.dataset.campo === "activo"
-                ) {
-                    actualizarEstadoFila(fila);
-                    actualizarContadores();
-                }
-
-                limpiarMensaje();
-            }
-        );
-
-
-        contenedor.addEventListener(
-            "input",
-            limpiarMensaje
-        );
-
-
-        // ======================================
-        // CERRAR SESIÓN
-        // ======================================
-
-        document.getElementById(
-            "logoutButton"
-        ).addEventListener("click", function () {
-
-            sessionStorage.removeItem(
-                "citafacilSesionDemo"
+            const fila = event.target.closest(
+                ".schedule-day"
             );
 
-            window.location.replace("../index.html");
-        });
+            if (!fila) {
+                return;
+            }
+
+            if (event.target.dataset.campo === "activo") {
+
+                actualizarEstadoFila(fila);
+
+                actualizarContadores();
+            }
+
+            limpiarMensaje();
+        }
+    );
 
 
-        // ======================================
-        // INICIALIZACIÓN
-        // ======================================
+    contenedor.addEventListener(
+        "input",
+        limpiarMensaje
+    );
 
-        crearFilas();
 
-        mostrarHorarios(leerHorarios());
+    // ======================================
+    // INICIALIZACIÓN
+    // ======================================
 
-        document.getElementById(
-            "adminApp"
-        ).hidden = false;
+    crearFilas();
+
+    botonGuardar.disabled = true;
+    botonDescartar.disabled = true;
+
+    cargarHorarios().finally(function () {
+
+        botonDescartar.disabled = false;
 
     });
 
-}
+});

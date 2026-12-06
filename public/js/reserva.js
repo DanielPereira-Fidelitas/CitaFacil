@@ -1,37 +1,4 @@
-
-/*
- * CITAFÁCIL - RESERVAR CITA
- * Avance 2 - Frontend de demostración
- *
- * Permite:
- * - Consultar servicios activos.
- * - Elegir fecha y horario.
- * - Evitar traslapes con citas existentes.
- * - Guardar citas de demostración.
- *
- * No necesita horarios-compartidos.js.
- * La validación definitiva será con PHP y MySQL.
- */
-
 document.addEventListener("DOMContentLoaded", function () {
-    "use strict";
-
-    // ==========================================
-    // CONFIGURACIÓN
-    // ==========================================
-
-    const NEGOCIO = "Estudio Nube";
-
-    const CLAVE_CITAS = "citafacilCitasDemo";
-    const CLAVE_SERVICIOS = "citafacilServiciosDemo";
-
-    // Horario fijo para el prototipo.
-    const APERTURA = 9 * 60;
-    const CIERRE = 17 * 60;
-    const DESCANSO_INICIO = 12 * 60;
-    const DESCANSO_FIN = 13 * 60;
-    const INTERVALO = 30;
-
 
     // ==========================================
     // ELEMENTOS HTML
@@ -70,134 +37,58 @@ document.addEventListener("DOMContentLoaded", function () {
     const botonConfirmar = document.getElementById("btnConfirmar");
 
     let pasoActual = 1;
+
+    let servicios = [];
+
     let reservaConfirmada = false;
 
-
-    // ==========================================
-    // DATOS INICIALES DE SERVICIOS
-    // ==========================================
-
-    const serviciosIniciales = [
-        {
-            id: "corte",
-            nombre: "Corte de cabello",
-            descripcion: "Corte y acabado personalizado.",
-            duracion: 45,
-            activo: true
-        },
-        {
-            id: "peinado",
-            nombre: "Corte y peinado",
-            descripcion: "Corte, lavado y peinado.",
-            duracion: 60,
-            activo: true
-        },
-        {
-            id: "tratamiento",
-            nombre: "Tratamiento capilar",
-            descripcion: "Cuidado y tratamiento del cabello.",
-            duracion: 90,
-            activo: true
-        }
-    ];
+    let registrandoReserva = false;
 
 
     // ==========================================
-    // ALMACENAMIENTO DE DEMOSTRACIÓN
+    // CONSULTAR SERVICIOS DESDE MYSQL
     // ==========================================
 
-    function leerDatos(clave, datosIniciales = []) {
+    async function cargarServicios() {
+
+        botonSiguiente.disabled = true;
 
         try {
-            const guardados = localStorage.getItem(clave);
 
-            if (guardados === null) {
-                return datosIniciales;
-            }
-
-            const datos = JSON.parse(guardados);
-
-            return Array.isArray(datos) ? datos : [];
-
-        } catch (error) {
-            console.error(
-                "Error al leer datos de demostración:",
-                error
+            const respuesta = await fetch(
+                BASE_URL + "/reserva/servicios"
             );
 
-            return [];
-        }
-    }
+            if (!respuesta.ok) {
+                throw new Error("Error al consultar servicios.");
+            }
 
+            const datos = await respuesta.json();
 
-    function obtenerCatalogo() {
+            servicios = datos.map(function (servicio) {
 
-        return leerDatos(
-            CLAVE_SERVICIOS,
-            serviciosIniciales
-        );
-    }
+                return {
+                    id: String(servicio.id),
+                    nombre: servicio.nombre,
+                    descripcion: servicio.descripcion,
+                    duracion: Number(servicio.duracion),
+                    activo: Number(servicio.activo) === 1
+                };
 
+            });
 
-    function obtenerCitas() {
+            mostrarServicios();
 
-        return leerDatos(CLAVE_CITAS);
-    }
-
-
-    function guardarCitas(citas) {
-
-        try {
-            localStorage.setItem(
-                CLAVE_CITAS,
-                JSON.stringify(citas)
-            );
-
-            return true;
+            botonSiguiente.disabled = false;
 
         } catch (error) {
-            return false;
+
+            console.error(error);
+
+            mostrarMensaje(
+                "No fue posible consultar los servicios."
+            );
         }
-    }
-
-
-    // ==========================================
-    // CITAS INICIALES DE DEMOSTRACIÓN
-    // ==========================================
-
-    function inicializarCitas() {
-
-        // No sobrescribir citas existentes.
-        if (localStorage.getItem(CLAVE_CITAS) !== null) {
-            return;
-        }
-
-        const citasIniciales = [
-            {
-                id: "demo-001",
-                correo: "usuario@prueba.com",
-                negocio: NEGOCIO,
-                servicioId: "corte",
-                servicio: "Corte de cabello",
-                duracion: 45,
-                fecha: "2026-11-14",
-                hora: "10:00",
-                estado: "confirmada"
-            },
-            {
-                id: "demo-002",
-                correo: "usuario@prueba.com",
-                negocio: NEGOCIO,
-                servicioId: "tratamiento",
-                servicio: "Tratamiento capilar",
-                duracion: 90,
-                fecha: "2026-11-20",
-                hora: "14:00",
-                estado: "pendiente"
-            }
-        ];
-
-        guardarCitas(citasIniciales);
     }
 
 
@@ -250,16 +141,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const valor = convertirFecha(fecha);
 
         return valor !== null &&
-               fecha >= fechaActual();
-    }
-
-
-    function diaAbierto(fecha) {
-
-        const valor = convertirFecha(fecha);
-
-        return valor !== null &&
-               valor.getDay() !== 0;
+            fecha >= fechaActual();
     }
 
 
@@ -288,8 +170,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const minutos = total % 60;
 
         return String(horas).padStart(2, "0") +
-               ":" +
-               String(minutos).padStart(2, "0");
+            ":" +
+            String(minutos).padStart(2, "0");
     }
 
 
@@ -298,11 +180,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const [horas, minutos] = hora.split(":").map(Number);
 
         const hora12 = horas % 12 || 12;
+
         const periodo = horas >= 12 ? "p. m." : "a. m.";
 
         return hora12 + ":" +
-               String(minutos).padStart(2, "0") +
-               " " + periodo;
+            String(minutos).padStart(2, "0") +
+            " " + periodo;
     }
 
 
@@ -327,7 +210,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // SERVICIOS ACTIVOS
+    // SERVICIO SELECCIONADO
     // ==========================================
 
     function servicioSeleccionado() {
@@ -340,28 +223,32 @@ document.addEventListener("DOMContentLoaded", function () {
             return null;
         }
 
-        return obtenerCatalogo().find(function (servicio) {
+        return servicios.find(function (servicio) {
 
             return servicio.id === radio.value &&
-                   servicio.activo === true;
+                servicio.activo === true;
 
         }) || null;
     }
 
 
+    // ==========================================
+    // MOSTRAR SERVICIOS ACTIVOS
+    // ==========================================
+
     function mostrarServicios() {
 
         opcionesServicios.replaceChildren();
 
-        const servicios = obtenerCatalogo().filter(
+        const activos = servicios.filter(
             function (servicio) {
 
                 return servicio.activo === true &&
-                       Number(servicio.duracion) > 0;
+                    servicio.duracion > 0;
             }
         );
 
-        if (servicios.length === 0) {
+        if (activos.length === 0) {
 
             const aviso = document.createElement("p");
 
@@ -375,8 +262,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-
-        servicios.forEach(function (servicio) {
+        activos.forEach(function (servicio) {
 
             const etiqueta = document.createElement("label");
 
@@ -388,16 +274,13 @@ document.addEventListener("DOMContentLoaded", function () {
             radio.name = "servicio";
             radio.value = servicio.id;
 
-
             const contenido = document.createElement("span");
 
             contenido.className = "service-option-content";
 
-
             const nombre = document.createElement("strong");
 
             nombre.textContent = servicio.nombre;
-
 
             const descripcion = document.createElement("span");
 
@@ -406,14 +289,12 @@ document.addEventListener("DOMContentLoaded", function () {
             descripcion.textContent =
                 servicio.descripcion || "";
 
-
             const duracion = document.createElement("span");
 
             duracion.className = "service-duration";
 
             duracion.textContent =
                 servicio.duracion + " minutos";
-
 
             contenido.appendChild(nombre);
             contenido.appendChild(descripcion);
@@ -428,7 +309,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // HORARIOS DISPONIBLES
+    // HORARIO SELECCIONADO
     // ==========================================
 
     function horarioSeleccionado() {
@@ -441,91 +322,39 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    function horariosDisponibles(fecha, duracion) {
+    // ==========================================
+    // CONSULTAR DISPONIBILIDAD DESDE PHP
+    // ==========================================
 
-        if (!fechaValida(fecha) || !diaAbierto(fecha)) {
-            return [];
+    async function consultarDisponibilidad(servicioId, fecha) {
+
+        const parametros = new URLSearchParams();
+
+        parametros.append("servicio_id", servicioId);
+        parametros.append("fecha", fecha);
+
+        const respuesta = await fetch(
+            BASE_URL +
+            "/reserva/disponibilidad?" +
+            parametros.toString()
+        );
+
+        if (!respuesta.ok) {
+
+            throw new Error(
+                "Error al consultar disponibilidad."
+            );
         }
 
-        const tiempo = Number(duracion);
-
-        if (!Number.isFinite(tiempo) || tiempo <= 0) {
-            return [];
-        }
-
-        const ahora = new Date();
-
-        const esHoy =
-            convertirFecha(fecha).toDateString() ===
-            ahora.toDateString();
-
-        const minutosActuales =
-            ahora.getHours() * 60 + ahora.getMinutes();
-
-        const citas = obtenerCitas();
-
-        const disponibles = [];
-
-
-        for (
-            let inicio = APERTURA;
-            inicio + tiempo <= CIERRE;
-            inicio += INTERVALO
-        ) {
-
-            const fin = inicio + tiempo;
-
-
-            // Evitar horas pasadas del día actual.
-            if (esHoy && inicio <= minutosActuales) {
-                continue;
-            }
-
-
-            // Evitar traslapes con el descanso.
-            if (
-                inicio < DESCANSO_FIN &&
-                fin > DESCANSO_INICIO
-            ) {
-                continue;
-            }
-
-
-            // Evitar traslapes con citas del negocio.
-            const ocupado = citas.some(function (cita) {
-
-                if (
-                    cita.negocio !== NEGOCIO ||
-                    cita.fecha !== fecha ||
-                    cita.estado === "cancelada"
-                ) {
-                    return false;
-                }
-
-                const otroInicio = horaAMinutos(cita.hora);
-
-                const otroFin =
-                    otroInicio + Number(cita.duracion);
-
-                return Number.isFinite(otroFin) &&
-                       inicio < otroFin &&
-                       fin > otroInicio;
-            });
-
-
-            if (!ocupado) {
-
-                disponibles.push(
-                    minutosAHora(inicio)
-                );
-            }
-        }
-
-        return disponibles;
+        return await respuesta.json();
     }
 
 
-    function generarHorarios() {
+    // ==========================================
+    // GENERAR HORARIOS DISPONIBLES
+    // ==========================================
+
+    async function generarHorarios() {
 
         horarios.replaceChildren();
 
@@ -535,53 +364,88 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const disponibles = horariosDisponibles(
-            fechaInput.value,
-            servicio.duracion
-        );
+        botonSiguiente.disabled = true;
+        botonAnterior.disabled = true;
 
+        const aviso = document.createElement("p");
 
-        if (disponibles.length === 0) {
+        aviso.className = "time-empty";
 
-            const aviso = document.createElement("p");
+        aviso.textContent = "Consultando horarios disponibles...";
 
-            aviso.className = "time-empty";
+        horarios.appendChild(aviso);
 
-            aviso.textContent =
-                "No hay horarios disponibles para " +
-                "ese servicio y fecha. Probá otra fecha " +
-                "o consultá la lista de espera.";
+        try {
 
-            horarios.appendChild(aviso);
+            const resultado = await consultarDisponibilidad(
+                servicio.id,
+                fechaInput.value
+            );
 
-            return;
+            horarios.replaceChildren();
+
+            if (!resultado.success) {
+
+                mostrarMensaje(resultado.message);
+
+                return;
+            }
+
+            const disponibles = resultado.horarios;
+
+            if (disponibles.length === 0) {
+
+                const aviso = document.createElement("p");
+
+                aviso.className = "time-empty";
+
+                aviso.textContent =
+                    "No hay horarios disponibles para " +
+                    "ese servicio y fecha. Probá otra fecha " +
+                    "o consultá la lista de espera.";
+
+                horarios.appendChild(aviso);
+
+                return;
+            }
+
+            disponibles.forEach(function (hora) {
+
+                const etiqueta = document.createElement("label");
+
+                etiqueta.className = "time-option";
+
+                const radio = document.createElement("input");
+
+                radio.type = "radio";
+                radio.name = "horario";
+                radio.value = hora;
+
+                const texto = document.createElement("span");
+
+                texto.textContent = mostrarHora(hora);
+
+                etiqueta.appendChild(radio);
+                etiqueta.appendChild(texto);
+
+                horarios.appendChild(etiqueta);
+            });
+
+        } catch (error) {
+
+            console.error(error);
+
+            horarios.replaceChildren();
+
+            mostrarMensaje(
+                "No fue posible consultar los horarios disponibles."
+            );
+
+        } finally {
+
+            botonSiguiente.disabled = false;
+            botonAnterior.disabled = false;
         }
-
-
-        disponibles.forEach(function (hora) {
-
-            const etiqueta = document.createElement("label");
-
-            etiqueta.className = "time-option";
-
-
-            const radio = document.createElement("input");
-
-            radio.type = "radio";
-            radio.name = "horario";
-            radio.value = hora;
-
-
-            const texto = document.createElement("span");
-
-            texto.textContent = mostrarHora(hora);
-
-
-            etiqueta.appendChild(radio);
-            etiqueta.appendChild(texto);
-
-            horarios.appendChild(etiqueta);
-        });
     }
 
 
@@ -598,7 +462,6 @@ document.addEventListener("DOMContentLoaded", function () {
             seccion.hidden =
                 Number(seccion.dataset.step) !== numero;
         });
-
 
         indicadores.forEach(function (indicador) {
 
@@ -617,10 +480,8 @@ document.addEventListener("DOMContentLoaded", function () {
             );
         });
 
-
         contador.textContent =
             "Paso " + numero + " de 4";
-
 
         botonAnterior.disabled =
             numero === 1 || reservaConfirmada;
@@ -651,7 +512,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-
         if (pasoActual === 2) {
 
             if (!fechaValida(fechaInput.value)) {
@@ -663,18 +523,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 return false;
             }
-
-
-            if (!diaAbierto(fechaInput.value)) {
-
-                mostrarMensaje(
-                    "Estudio Nube no atiende los domingos."
-                );
-
-                return false;
-            }
         }
-
 
         if (pasoActual === 3) {
 
@@ -693,43 +542,41 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // MOSTRAR RESUMEN
+    // MOSTRAR RESUMEN DE LA RESERVA
     // ==========================================
 
-    function actualizarResumen() {
+    function mostrarResumen() {
 
         const servicio = servicioSeleccionado();
 
+        const fecha = fechaInput.value;
+
         const hora = horarioSeleccionado();
 
-        if (!servicio || !hora) {
-            return false;
+        if (!servicio || !fecha || !hora) {
+            return;
         }
 
+        const horaFin = minutosAHora(
+            horaAMinutos(hora) + servicio.duracion
+        );
 
         document.getElementById(
             "resumenServicio"
         ).textContent = servicio.nombre;
 
-
         document.getElementById(
             "resumenDuracion"
-        ).textContent =
-            servicio.duracion + " minutos";
-
+        ).textContent = servicio.duracion + " minutos";
 
         document.getElementById(
             "resumenFecha"
-        ).textContent =
-            mostrarFecha(fechaInput.value);
-
+        ).textContent = mostrarFecha(fecha);
 
         document.getElementById(
             "resumenHorario"
         ).textContent =
-            mostrarHora(hora);
-
-        return true;
+            mostrarHora(hora) + " - " + mostrarHora(horaFin);
     }
 
 
@@ -739,40 +586,34 @@ document.addEventListener("DOMContentLoaded", function () {
 
     botonSiguiente.addEventListener(
         "click",
-        function () {
+        async function () {
 
-            if (reservaConfirmada || !validarPaso()) {
+            limpiarMensaje();
+
+            if (!validarPaso()) {
                 return;
             }
 
             if (pasoActual === 2) {
-                generarHorarios();
+
+                mostrarPaso(3);
+
+                await generarHorarios();
+
+                return;
             }
 
             if (pasoActual === 3) {
 
-                const servicio = servicioSeleccionado();
-                const hora = horarioSeleccionado();
+                mostrarResumen();
 
-                if (
-                    !servicio ||
-                    !horariosDisponibles(
-                        fechaInput.value,
-                        servicio.duracion
-                    ).includes(hora)
-                ) {
-                    mostrarMensaje(
-                        "Ese horario ya no está disponible."
-                    );
+                mostrarPaso(4);
 
-                    generarHorarios();
-                    return;
-                }
-
-                actualizarResumen();
+                return;
             }
 
             if (pasoActual < 4) {
+
                 mostrarPaso(pasoActual + 1);
             }
         }
@@ -787,7 +628,9 @@ document.addEventListener("DOMContentLoaded", function () {
         "click",
         function () {
 
-            if (!reservaConfirmada && pasoActual > 1) {
+            if (pasoActual > 1 &&
+                !reservaConfirmada &&
+                !registrandoReserva) {
 
                 mostrarPaso(pasoActual - 1);
             }
@@ -796,127 +639,132 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // CONFIRMAR LA RESERVACIÓN
+    // REGISTRAR CITA EN MYSQL
     // ==========================================
 
-    formulario.addEventListener("submit", function (event) {
+    formulario.addEventListener(
+        "submit",
+        async function (event) {
 
-        event.preventDefault();
+            event.preventDefault();
 
-        if (reservaConfirmada || pasoActual !== 4) {
-            return;
+            if (pasoActual !== 4 ||
+                reservaConfirmada ||
+                registrandoReserva) {
+
+                return;
+            }
+
+            limpiarMensaje();
+
+            const servicio = servicioSeleccionado();
+
+            const fecha = fechaInput.value;
+
+            const hora = horarioSeleccionado();
+
+            // Validar los datos de la reserva
+
+            if (!servicio || !fechaValida(fecha) || !hora) {
+
+                mostrarMensaje(
+                    "Los datos de la reserva no son válidos."
+                );
+
+                return;
+            }
+
+            // Preparar los datos para PHP
+
+            const datos = new FormData();
+
+            datos.append("servicio_id", servicio.id);
+            datos.append("fecha", fecha);
+            datos.append("hora", hora);
+
+            // Evitar múltiples solicitudes
+
+            registrandoReserva = true;
+
+            botonConfirmar.disabled = true;
+            botonAnterior.disabled = true;
+
+            botonConfirmar.textContent = "Reservando...";
+
+            try {
+
+                const respuesta = await fetch(
+                    BASE_URL + "/reserva/guardar",
+                    {
+                        method: "POST",
+                        body: datos
+                    }
+                );
+
+                if (!respuesta.ok) {
+
+                    throw new Error(
+                        "Error al registrar la cita."
+                    );
+                }
+
+                const resultado = await respuesta.json();
+
+                if (resultado.success) {
+
+                    reservaConfirmada = true;
+
+                    mostrarMensaje(
+                        resultado.message,
+                        "success"
+                    );
+
+                    botonConfirmar.textContent =
+                        "Cita reservada";
+
+                    indicadores.forEach(function (indicador) {
+
+                        indicador.classList.remove("active");
+
+                        indicador.classList.add("completed");
+                    });
+
+                } else {
+
+                    // Regresar a la selección de horarios
+
+                    mostrarPaso(3);
+
+                    await generarHorarios();
+
+                    mostrarMensaje(resultado.message);
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                mostrarMensaje(
+                    "No fue posible confirmar el resultado de la reserva. " +
+                    "Consultá tus citas antes de volver a intentarlo."
+                );
+
+            } finally {
+
+                registrandoReserva = false;
+
+                if (!reservaConfirmada) {
+
+                    botonConfirmar.disabled = false;
+
+                    botonAnterior.disabled = false;
+
+                    botonConfirmar.textContent =
+                        "Confirmar cita";
+                }
+            }
         }
-
-        const servicio = servicioSeleccionado();
-
-        const fecha = fechaInput.value;
-
-        const hora = horarioSeleccionado();
-
-
-        if (!servicio || !fecha || !hora) {
-
-            mostrarMensaje(
-                "Revisá los datos de la reservación."
-            );
-
-            return;
-        }
-
-
-        // Verificar disponibilidad nuevamente.
-        if (
-            !horariosDisponibles(
-                fecha,
-                servicio.duracion
-            ).includes(hora)
-        ) {
-
-            mostrarMensaje(
-                "El horario ya no está disponible. " +
-                "Regresá y elegí otro."
-            );
-
-            return;
-        }
-
-
-        // Obtener cliente autenticado.
-        let sesion = null;
-
-        try {
-            sesion = JSON.parse(
-                sessionStorage.getItem(
-                    "citafacilSesionDemo"
-                )
-            );
-
-        } catch (error) {
-            sesion = null;
-        }
-
-
-        if (!sesion || sesion.rol !== "cliente") {
-
-            window.location.replace("../index.html");
-
-            return;
-        }
-
-
-        const nuevaCita = {
-
-            id: "cita-" + Date.now(),
-
-            correo: sesion.correo,
-
-            negocio: NEGOCIO,
-
-            servicioId: servicio.id,
-
-            servicio: servicio.nombre,
-
-            duracion: Number(servicio.duracion),
-
-            fecha: fecha,
-
-            hora: hora,
-
-            estado: "confirmada"
-        };
-
-
-        const citas = obtenerCitas();
-
-        citas.push(nuevaCita);
-
-
-        if (!guardarCitas(citas)) {
-
-            mostrarMensaje(
-                "No fue posible guardar la reservación."
-            );
-
-            return;
-        }
-
-
-        reservaConfirmada = true;
-
-
-        mostrarMensaje(
-            "Cita registrada correctamente " +
-            "en modo demostración.",
-            "success"
-        );
-
-
-        botonAnterior.disabled = true;
-
-        botonConfirmar.disabled = true;
-
-        botonConfirmar.textContent = "Cita registrada";
-    });
+    );
 
 
     // ==========================================
@@ -949,12 +797,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // INICIALIZACIÓN
     // ==========================================
 
-    inicializarCitas();
-
-    mostrarServicios();
-
     fechaInput.min = fechaActual();
 
     mostrarPaso(1);
+
+    cargarServicios();
 
 });

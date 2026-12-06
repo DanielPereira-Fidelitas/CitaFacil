@@ -223,4 +223,6 @@
 
     </div>
 
+<script src="<?= BASE_URL ?>/js/admin-servicios.js"></script>
+
 <?php require_once '../app/views/layouts/panel_footer.php'; ?>

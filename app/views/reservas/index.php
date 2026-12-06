@@ -249,5 +249,6 @@
         </form>
 
     </section>
-
+    
+<script src="<?= BASE_URL ?>/js/reserva.js"></script>
 <?php require_once '../app/views/layouts/panel_footer.php'; ?>

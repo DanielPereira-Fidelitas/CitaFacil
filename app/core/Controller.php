@@ -29,8 +29,10 @@ protected function requireLogin() {
 
 protected function requireRole($rol) {
     $this->requireLogin();
-    if ($_SESSION['user_rol'] !== $rol) {
-        $this->redirect($this->homeUrl());
+    if (($_SESSION['user_rol'] ?? '') !== $rol) {
+        $_SESSION = [];
+        session_destroy();
+        $this->redirect('/auth/index');
     }
 }
 }

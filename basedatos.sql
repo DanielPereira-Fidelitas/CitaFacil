@@ -41,6 +41,14 @@ CREATE TABLE lista_espera (
   FOREIGN KEY (servicio_id) REFERENCES servicios(id)
 );
 
+CREATE TABLE IF NOT EXISTS horarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dia_semana INT NOT NULL UNIQUE,
+    hora_apertura TIME NOT NULL,
+    hora_cierre TIME NOT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1
+);
+
 -- Datos iniciales (los mismos de tu demo)
 INSERT INTO servicios (nombre, duracion) VALUES
  ('Corte de cabello',45), ('Corte y peinado',60), ('Tratamiento capilar',90);
@@ -53,3 +61,37 @@ INSERT INTO servicios (nombre, duracion) VALUES
  SELECT id, email, rol, LENGTH(password) AS largo FROM usuarios;
  
  ALTER TABLE servicios ADD COLUMN descripcion VARCHAR(200) NOT NULL DEFAULT '';
+
+ INSERT INTO horarios
+(dia_semana, hora_apertura, hora_cierre, activo)
+VALUES
+(1, '08:00:00', '17:00:00', 1),
+(2, '08:00:00', '17:00:00', 1),
+(3, '08:00:00', '17:00:00', 1),
+(4, '08:00:00', '17:00:00', 1),
+(5, '08:00:00', '17:00:00', 1),
+(6, '08:00:00', '12:00:00', 1),
+(7, '08:00:00', '17:00:00', 0);
+
+ALTER TABLE horarios
+ADD COLUMN descanso_inicio TIME NULL,
+ADD COLUMN descanso_fin TIME NULL;
+
+UPDATE horarios
+SET descanso_inicio = '12:00:00',
+    descanso_fin = '13:00:00'
+WHERE dia_semana BETWEEN 1 AND 5;
+
+ALTER TABLE citas
+ADD COLUMN duracion INT NULL;
+
+SET SQL_SAFE_UPDATES = 0;
+UPDATE citas c
+INNER JOIN servicios s
+    ON c.servicio_id = s.id
+SET c.duracion = s.duracion
+WHERE c.duracion IS NULL;
+SET SQL_SAFE_UPDATES = 1;
+
+ALTER TABLE citas
+MODIFY COLUMN duracion INT NOT NULL;

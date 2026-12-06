@@ -1,34 +1,11 @@
 
 /*
  * CITAFÁCIL - MIS CITAS
- * Avance 2 - Frontend de demostración
- *
- * Funcionalidades:
- * - Consultar citas propias.
- * - Filtrar por estado.
- * - Modificar fecha y horario.
- * - Cancelar reservaciones.
- *
- * Horario fijo de demostración.
- * No necesita horarios-compartidos.js.
+ * RF-08: Consulta de citas
+ * RF-09: Modificación de citas
  */
 
 document.addEventListener("DOMContentLoaded", function () {
-    "use strict";
-
-    // ==========================================
-    // CONFIGURACIÓN
-    // ==========================================
-
-    const NEGOCIO = "Estudio Nube";
-    const CLAVE_CITAS = "citafacilCitasDemo";
-
-    const APERTURA = 9 * 60;
-    const CIERRE = 17 * 60;
-    const DESCANSO_INICIO = 12 * 60;
-    const DESCANSO_FIN = 13 * 60;
-    const INTERVALO = 30;
-
 
     // ==========================================
     // ELEMENTOS HTML
@@ -51,7 +28,10 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
 
-    // DIÁLOGO DE MODIFICACIÓN
+    // ==========================================
+    // ELEMENTOS DEL DIÁLOGO DE MODIFICACIÓN
+    // ==========================================
+
     const dialogoEditar = document.getElementById(
         "editarCitaDialog"
     );
@@ -60,188 +40,162 @@ document.addEventListener("DOMContentLoaded", function () {
         "editarCitaForm"
     );
 
-    const editarId = document.getElementById(
-        "editarCitaId"
-    );
+    const editarId = document.getElementById("editarCitaId");
 
     const editarServicio = document.getElementById(
         "editarServicio"
     );
 
-    const editarFecha = document.getElementById(
-        "editarFecha"
-    );
+    const editarFecha = document.getElementById("editarFecha");
 
-    const editarHora = document.getElementById(
-        "editarHora"
-    );
+    const editarHora = document.getElementById("editarHora");
 
     const mensajeEditar = document.getElementById(
         "editarCitaMessage"
     );
 
-
-    // DIÁLOGO DE CANCELACIÓN
-    const dialogoCancelar = document.getElementById(
-        "cancelarCitaDialog"
+    const cerrarEditar = document.getElementById(
+        "cerrarEditar"
     );
 
-    const cancelarDetalle = document.getElementById(
-        "cancelarCitaDetalle"
+    const cancelarEditar = document.getElementById(
+        "cancelarEditar"
     );
 
-    const confirmarCancelar = document.getElementById(
-        "confirmarCancelacion"
+    const botonGuardar = formularioEditar.querySelector(
+        'button[type="submit"]'
     );
 
 
     // ==========================================
-    // SESIÓN DEL CLIENTE
+    // VARIABLES
     // ==========================================
 
-    let sesion = null;
-
-    try {
-
-        sesion = JSON.parse(
-            sessionStorage.getItem(
-                "citafacilSesionDemo"
-            )
-        );
-
-    } catch (error) {
-
-        sesion = null;
-    }
-
-    if (!sesion || sesion.rol !== "cliente") {
-
-        window.location.replace("../index.html");
-
-        return;
-    }
+    let citas = [];
 
     let filtroActual = "todas";
 
-    let idPendienteCancelar = null;
+    let guardandoCambios = false;
+
+    let consultandoHorarios = false;
+
+    let numeroConsulta = 0;
 
 
     // ==========================================
-    // ALMACENAMIENTO LOCAL
+    // CONSULTAR CITAS DESDE MYSQL
     // ==========================================
 
-    function obtenerCitas() {
+    async function cargarCitas() {
+
+        mostrarMensaje("Consultando citas...", "info");
 
         try {
 
-            const datos = JSON.parse(
-                localStorage.getItem(CLAVE_CITAS)
+            const respuesta = await fetch(
+                BASE_URL + "/cita/listar"
             );
 
-            return Array.isArray(datos) ? datos : [];
+            if (!respuesta.ok) {
 
-        } catch (error) {
+                throw new Error(
+                    "Error al consultar las citas."
+                );
+            }
 
-            return [];
-        }
-    }
+            const datos = await respuesta.json();
 
+            citas = datos.map(function (cita) {
 
-    function guardarCitas(citas) {
+                return {
+                    id: Number(cita.id),
+                    usuario_id: Number(cita.usuario_id),
+                    servicio_id: Number(cita.servicio_id),
+                    servicio: cita.servicio,
+                    fecha: cita.fecha,
+                    hora: cita.hora.substring(0, 5),
+                    duracion: Number(cita.duracion),
+                    estado: cita.estado
+                };
+            });
 
-        try {
+            limpiarMensaje();
 
-            localStorage.setItem(
-                CLAVE_CITAS,
-                JSON.stringify(citas)
-            );
+            renderizarCitas();
 
             return true;
 
         } catch (error) {
+
+            console.error(error);
+
+            citas = [];
+
+            tabla.replaceChildren();
+
+            sinCitas.hidden = true;
+
+            mostrarMensaje(
+                "No fue posible consultar las citas."
+            );
 
             return false;
         }
     }
 
 
-    function obtenerMisCitas() {
-
-        return obtenerCitas().filter(function (cita) {
-
-            return cita.correo === sesion.correo &&
-                   cita.negocio === NEGOCIO;
-        });
-    }
-
-
-    function encontrarMiCita(id) {
-
-        return obtenerMisCitas().find(function (cita) {
-
-            return String(cita.id) === String(id);
-
-        }) || null;
-    }
-
-
     // ==========================================
-    // FECHAS Y HORAS
+    // FUNCIONES DE FECHA Y HORA
     // ==========================================
-
-    function convertirFecha(fecha) {
-
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) {
-            return null;
-        }
-
-        const [anio, mes, dia] =
-            fecha.split("-").map(Number);
-
-        const resultado = new Date(anio, mes - 1, dia);
-
-        if (
-            resultado.getFullYear() !== anio ||
-            resultado.getMonth() !== mes - 1 ||
-            resultado.getDate() !== dia
-        ) {
-            return null;
-        }
-
-        return resultado;
-    }
-
 
     function fechaActual() {
 
         const hoy = new Date();
 
-        return hoy.getFullYear() + "-" +
-               String(hoy.getMonth() + 1).padStart(2, "0") + "-" +
-               String(hoy.getDate()).padStart(2, "0");
+        const partes = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Costa_Rica",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+        }).formatToParts(hoy);
+
+        const anio = partes.find(
+            parte => parte.type === "year"
+        ).value;
+
+        const mes = partes.find(
+            parte => parte.type === "month"
+        ).value;
+
+        const dia = partes.find(
+            parte => parte.type === "day"
+        ).value;
+
+        return `${anio}-${mes}-${dia}`;
     }
 
 
-    function fechaValida(fecha) {
+    function convertirFecha(fecha) {
 
-        return convertirFecha(fecha) !== null &&
-               fecha >= fechaActual();
+        const [anio, mes, dia] = fecha.split("-").map(Number);
+
+        return new Date(anio, mes - 1, dia);
     }
 
 
-    function diaAbierto(fecha) {
+    function mostrarFecha(fecha) {
 
-        const valor = convertirFecha(fecha);
-
-        return valor !== null &&
-               valor.getDay() !== 0;
+        return new Intl.DateTimeFormat("es-CR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        }).format(convertirFecha(fecha));
     }
 
 
     function horaAMinutos(hora) {
 
-        const [horas, minutos] =
-            hora.split(":").map(Number);
+        const [horas, minutos] = hora.split(":").map(Number);
 
         return horas * 60 + minutos;
     }
@@ -249,221 +203,155 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function minutosAHora(total) {
 
-        return String(
-            Math.floor(total / 60)
-        ).padStart(2, "0") + ":" +
-            String(total % 60).padStart(2, "0");
-    }
+        const horas = Math.floor(total / 60);
 
+        const minutos = total % 60;
 
-    function mostrarFecha(fecha) {
-
-        return new Intl.DateTimeFormat("es-CR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric"
-        }).format(convertirFecha(fecha));
+        return String(horas).padStart(2, "0") +
+            ":" +
+            String(minutos).padStart(2, "0");
     }
 
 
     function mostrarHora(hora) {
 
-        const [horas, minutos] =
-            hora.split(":").map(Number);
+        const [horas, minutos] = hora.split(":").map(Number);
 
         const hora12 = horas % 12 || 12;
 
-        const periodo = horas >= 12
-            ? "p. m."
-            : "a. m.";
+        const periodo = horas >= 12 ? "p. m." : "a. m.";
 
         return hora12 + ":" +
-               String(minutos).padStart(2, "0") +
-               " " + periodo;
+            String(minutos).padStart(2, "0") +
+            " " + periodo;
     }
 
 
     function inicioCita(cita) {
 
         return new Date(
-            cita.fecha + "T" + cita.hora + ":00"
+            cita.fecha + "T" + cita.hora + ":00-06:00"
         );
     }
 
 
     function finCita(cita) {
 
-        return new Date(
-            inicioCita(cita).getTime() +
-            Number(cita.duracion) * 60000
+        return minutosAHora(
+            horaAMinutos(cita.hora) + cita.duracion
         );
     }
 
 
     // ==========================================
-    // ESTADO DE LAS CITAS
+    // ESTADOS DE LAS CITAS
     // ==========================================
 
     function estadoVisual(cita) {
 
-        if (cita.estado === "cancelada") {
-            return "cancelada";
-        }
+        switch (cita.estado) {
 
-        if (
-            cita.estado === "completada" ||
-            finCita(cita).getTime() <= Date.now()
-        ) {
-            return "completada";
-        }
+            case "confirmada":
+                return "Confirmada";
 
-        if (cita.estado === "pendiente") {
-            return "pendiente";
-        }
+            case "pendiente":
+                return "Pendiente";
 
-        return "confirmada";
+            case "completada":
+                return "Completada";
+
+            case "cancelada":
+                return "Cancelada";
+
+            default:
+                return "Desconocido";
+        }
     }
 
 
     function puedeModificar(cita) {
 
-        if (
-            estadoVisual(cita) === "cancelada" ||
-            estadoVisual(cita) === "completada"
-        ) {
-            return false;
-        }
-
-        return inicioCita(cita).getTime() > Date.now();
+        return (
+            cita.estado === "confirmada" ||
+            cita.estado === "pendiente"
+        ) && inicioCita(cita) > new Date();
     }
 
 
     // ==========================================
-    // MENSAJES
+    // MENSAJES PRINCIPALES
     // ==========================================
 
-    function mostrarMensaje(
-        elemento,
-        texto,
-        tipo = "error"
-    ) {
+    function mostrarMensaje(texto, tipo = "error") {
 
-        elemento.textContent = texto;
+        mensajePrincipal.textContent = texto;
 
-        elemento.className = "form-message " + tipo;
+        mensajePrincipal.className =
+            "form-message " + tipo;
     }
 
 
-    function limpiarMensaje(elemento) {
+    function limpiarMensaje() {
 
-        elemento.textContent = "";
+        mensajePrincipal.textContent = "";
 
-        elemento.className = "form-message";
+        mensajePrincipal.className = "form-message";
     }
 
 
     // ==========================================
-    // DISPONIBILIDAD DE DEMOSTRACIÓN
+    // MENSAJES DEL DIÁLOGO
     // ==========================================
 
-    function horariosDisponibles(
-        fecha,
-        duracion,
-        excluirId = null
-    ) {
+    function mostrarMensajeEditar(texto, tipo = "error") {
 
-        if (!fechaValida(fecha) || !diaAbierto(fecha)) {
-            return [];
-        }
+        mensajeEditar.textContent = texto;
 
-        const tiempo = Number(duracion);
-
-        if (!Number.isFinite(tiempo) || tiempo <= 0) {
-            return [];
-        }
-
-        const ahora = new Date();
-
-        const esHoy =
-            convertirFecha(fecha).toDateString() ===
-            ahora.toDateString();
-
-        const minutoActual =
-            ahora.getHours() * 60 + ahora.getMinutes();
-
-        const citas = obtenerCitas();
-
-        const disponibles = [];
+        mensajeEditar.className =
+            "form-message " + tipo;
+    }
 
 
-        for (
-            let inicio = APERTURA;
-            inicio + tiempo <= CIERRE;
-            inicio += INTERVALO
-        ) {
+    function limpiarMensajeEditar() {
 
-            const fin = inicio + tiempo;
+        mensajeEditar.textContent = "";
+
+        mensajeEditar.className = "form-message";
+    }
 
 
-            // No permitir horarios pasados.
-            if (esHoy && inicio <= minutoActual) {
-                continue;
+    // ==========================================
+    // FILTRAR CITAS
+    // ==========================================
+
+    function filtrarCitas() {
+
+        return citas.filter(function (cita) {
+
+            switch (filtroActual) {
+
+                case "proximas":
+
+                    return puedeModificar(cita);
+
+                case "completadas":
+
+                    return cita.estado === "completada";
+
+                case "canceladas":
+
+                    return cita.estado === "cancelada";
+
+                default:
+
+                    return true;
             }
-
-
-            // Evitar traslapes con descanso.
-            if (
-                inicio < DESCANSO_FIN &&
-                fin > DESCANSO_INICIO
-            ) {
-                continue;
-            }
-
-
-            // Evitar traslapes con otras citas.
-            const ocupado = citas.some(function (cita) {
-
-                // No considerar la propia cita al modificar.
-                if (
-                    excluirId !== null &&
-                    String(cita.id) === String(excluirId)
-                ) {
-                    return false;
-                }
-
-                if (
-                    cita.negocio !== NEGOCIO ||
-                    cita.fecha !== fecha ||
-                    cita.estado === "cancelada"
-                ) {
-                    return false;
-                }
-
-                const otroInicio = horaAMinutos(cita.hora);
-
-                const otroFin =
-                    otroInicio + Number(cita.duracion);
-
-                return Number.isFinite(otroFin) &&
-                       inicio < otroFin &&
-                       fin > otroInicio;
-            });
-
-
-            if (!ocupado) {
-
-                disponibles.push(
-                    minutosAHora(inicio)
-                );
-            }
-        }
-
-        return disponibles;
+        });
     }
 
 
     // ==========================================
-    // FUNCIONES PARA LA TABLA
+    // CREAR CELDAS DE LA TABLA
     // ==========================================
 
     function crearCelda(fila, texto) {
@@ -478,145 +366,81 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    function crearBoton(
-        texto,
-        accion,
-        id,
-        claseExtra = ""
-    ) {
-
-        const boton = document.createElement("button");
-
-        boton.type = "button";
-
-        boton.textContent = texto;
-
-        boton.className =
-            "appointment-action-btn " + claseExtra;
-
-        boton.dataset.accion = accion;
-
-        boton.dataset.id = id;
-
-        return boton;
-    }
-
-
     // ==========================================
-    // MOSTRAR CITAS
+    // MOSTRAR CITAS EN LA TABLA
     // ==========================================
 
     function renderizarCitas() {
 
         tabla.replaceChildren();
 
-        const citas = obtenerMisCitas().sort(
-            function (a, b) {
+        const citasFiltradas = filtrarCitas();
 
-                return inicioCita(b).getTime() -
-                       inicioCita(a).getTime();
-            }
-        );
-
-
-        const citasFiltradas = citas.filter(
-            function (cita) {
-
-                const estado = estadoVisual(cita);
-
-                if (filtroActual === "proximas") {
-
-                    return puedeModificar(cita);
-                }
-
-                if (filtroActual === "completadas") {
-
-                    return estado === "completada";
-                }
-
-                if (filtroActual === "canceladas") {
-
-                    return estado === "cancelada";
-                }
-
-                return true;
-            }
-        );
-
-
-        sinCitas.hidden = citasFiltradas.length > 0;
-
+        sinCitas.hidden = citasFiltradas.length !== 0;
 
         citasFiltradas.forEach(function (cita) {
 
             const fila = document.createElement("tr");
 
 
-            // SERVICIO
-            const celdaServicio = document.createElement("td");
+            // Servicio
 
-            const nombre = document.createElement("strong");
+            const celdaServicio = crearCelda(
+                fila,
+                cita.servicio
+            );
 
-            nombre.textContent = cita.servicio;
-
-            const negocio = document.createElement("span");
-
-            negocio.textContent = cita.negocio;
-
-            celdaServicio.appendChild(nombre);
-            celdaServicio.appendChild(negocio);
-
-            fila.appendChild(celdaServicio);
+            celdaServicio.dataset.label = "Servicio";
 
 
-            // FECHA
-            crearCelda(
+            // Fecha
+
+            const celdaFecha = crearCelda(
                 fila,
                 mostrarFecha(cita.fecha)
             );
 
+            celdaFecha.dataset.label = "Fecha";
 
-            // HORA
-            crearCelda(
+
+            // Hora de inicio y finalización
+
+            const horario =
+                mostrarHora(cita.hora) +
+                " - " +
+                mostrarHora(finCita(cita));
+
+            const celdaHora = crearCelda(
                 fila,
-                mostrarHora(cita.hora)
+                horario
             );
 
+            celdaHora.dataset.label = "Hora";
 
-            // ESTADO
-            const estado = estadoVisual(cita);
 
-            const nombres = {
-                confirmada: "Confirmada",
-                pendiente: "Pendiente",
-                completada: "Completada",
-                cancelada: "Cancelada"
-            };
-
-            const clases = {
-                confirmada: "status-confirmed",
-                pendiente: "status-pending",
-                completada: "status-completed",
-                cancelada: "status-cancelled"
-            };
+            // Estado
 
             const celdaEstado = document.createElement("td");
+
+            celdaEstado.dataset.label = "Estado";
 
             const etiqueta = document.createElement("span");
 
             etiqueta.className =
-                "status " + clases[estado];
+                "appointment-status " + cita.estado;
 
-            etiqueta.textContent = nombres[estado];
+            etiqueta.textContent = estadoVisual(cita);
 
             celdaEstado.appendChild(etiqueta);
 
             fila.appendChild(celdaEstado);
 
 
-            // ACCIONES
+            // Acciones
+
             const celdaAcciones = document.createElement("td");
 
+            celdaAcciones.dataset.label = "Acciones";
 
             if (puedeModificar(cita)) {
 
@@ -624,21 +448,48 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 acciones.className = "appointment-actions";
 
-                const modificar = crearBoton(
-                    "Modificar",
-                    "editar",
-                    cita.id
+
+                // Botón Modificar
+
+                const botonModificar = document.createElement(
+                    "button"
                 );
 
-                const cancelar = crearBoton(
-                    "Cancelar",
-                    "cancelar",
-                    cita.id,
-                    "danger"
+                botonModificar.type = "button";
+
+                botonModificar.className =
+                    "appointment-action edit";
+
+                botonModificar.textContent = "Modificar";
+
+                botonModificar.addEventListener(
+                    "click",
+                    function () {
+
+                        abrirEditar(cita.id);
+                    }
                 );
 
-                acciones.appendChild(modificar);
-                acciones.appendChild(cancelar);
+
+                // Botón Cancelar
+
+                const botonCancelar = document.createElement(
+                    "button"
+                );
+
+                botonCancelar.type = "button";
+
+                botonCancelar.className =
+                    "appointment-action cancel";
+
+                botonCancelar.textContent = "Cancelar";
+
+                botonCancelar.disabled = true;
+
+
+                acciones.appendChild(botonModificar);
+
+                acciones.appendChild(botonCancelar);
 
                 celdaAcciones.appendChild(acciones);
 
@@ -648,11 +499,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 texto.className = "appointment-no-action";
 
-                texto.textContent = "Sin acciones";
+                texto.textContent = "Sin acciones disponibles";
 
                 celdaAcciones.appendChild(texto);
             }
-
 
             fila.appendChild(celdaAcciones);
 
@@ -662,464 +512,494 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ==========================================
-    // CARGAR HORARIOS AL MODIFICAR
+    // ABRIR DIÁLOGO DE MODIFICACIÓN
     // ==========================================
 
-    function cargarHorariosEdicion(
-        horaPreferida = ""
-    ) {
+    async function abrirEditar(citaId) {
 
-        editarHora.replaceChildren();
+        limpiarMensaje();
 
-        const cita = encontrarMiCita(
-            editarId.value
-        );
+        const cita = citas.find(function (item) {
 
-        if (!cita) {
-            return;
-        }
-
-
-        const disponibles = horariosDisponibles(
-            editarFecha.value,
-            cita.duracion,
-            cita.id
-        );
-
-
-        const opcionInicial = document.createElement("option");
-
-        opcionInicial.value = "";
-
-        opcionInicial.textContent =
-            disponibles.length > 0
-                ? "Seleccioná un horario"
-                : "No hay horarios disponibles";
-
-        editarHora.appendChild(opcionInicial);
-
-
-        disponibles.forEach(function (hora) {
-
-            const opcion = document.createElement("option");
-
-            opcion.value = hora;
-
-            opcion.textContent = mostrarHora(hora);
-
-            editarHora.appendChild(opcion);
+            return item.id === citaId;
         });
-
-
-        if (disponibles.includes(horaPreferida)) {
-
-            editarHora.value = horaPreferida;
-        }
-    }
-
-
-    // ==========================================
-    // ABRIR MODIFICACIÓN
-    // ==========================================
-
-    function abrirEdicion(id) {
-
-        const cita = encontrarMiCita(id);
 
         if (!cita || !puedeModificar(cita)) {
 
             mostrarMensaje(
-                mensajePrincipal,
-                "Esta cita ya no puede modificarse."
+                "No es posible modificar esta cita."
             );
-
-            renderizarCitas();
 
             return;
         }
 
+        limpiarMensajeEditar();
 
         editarId.value = cita.id;
 
-        editarServicio.value =
-            cita.servicio +
-            " (" + cita.duracion + " min)";
+        editarServicio.value = cita.servicio;
 
         editarFecha.min = fechaActual();
 
         editarFecha.value = cita.fecha;
 
-
-        limpiarMensaje(mensajeEditar);
-
-        cargarHorariosEdicion(cita.hora);
-
-
         dialogoEditar.showModal();
+
+        await cargarHorariosEditar(cita.hora);
     }
 
 
     // ==========================================
-    // CAMBIAR FECHA EN EDICIÓN
+    // CERRAR DIÁLOGO DE MODIFICACIÓN
     // ==========================================
 
-    editarFecha.addEventListener(
-        "change",
-        function () {
+    function cerrarDialogoEditar() {
 
-            limpiarMensaje(mensajeEditar);
-
-            cargarHorariosEdicion();
+        if (guardandoCambios) {
+            return;
         }
-    );
+
+        numeroConsulta++;
+
+        consultandoHorarios = false;
+
+        dialogoEditar.close();
+
+        formularioEditar.reset();
+
+        limpiarMensajeEditar();
+    }
 
 
     // ==========================================
-    // GUARDAR MODIFICACIÓN
+    // LIMPIAR SELECT DE HORARIOS
+    // ==========================================
+
+    function limpiarHorarios(texto) {
+
+        editarHora.replaceChildren();
+
+        const opcion = document.createElement("option");
+
+        opcion.value = "";
+
+        opcion.textContent = texto;
+
+        editarHora.appendChild(opcion);
+    }
+
+
+    // ==========================================
+    // CONSULTAR HORARIOS DISPONIBLES
+    // ==========================================
+
+    async function cargarHorariosEditar(horaOriginal = "") {
+
+        const consultaActual = ++numeroConsulta;
+
+        consultandoHorarios = false;
+
+        limpiarMensajeEditar();
+
+        limpiarHorarios("Seleccioná un horario");
+
+        editarHora.disabled = true;
+
+        botonGuardar.disabled = true;
+
+        const citaId = editarId.value;
+
+        const fecha = editarFecha.value;
+
+        if (!citaId || !fecha) {
+
+            mostrarMensajeEditar(
+                "Seleccioná una fecha."
+            );
+
+            return;
+        }
+
+        if (fecha < fechaActual()) {
+
+            mostrarMensajeEditar(
+                "No podés seleccionar una fecha anterior a hoy."
+            );
+
+            return;
+        }
+
+        consultandoHorarios = true;
+
+        limpiarHorarios("Consultando horarios...");
+
+        try {
+
+            const parametros = new URLSearchParams();
+
+            parametros.append("cita_id", citaId);
+
+            parametros.append("fecha", fecha);
+
+            const respuesta = await fetch(
+                BASE_URL +
+                "/cita/disponibilidad?" +
+                parametros.toString()
+            );
+
+            if (!respuesta.ok) {
+
+                throw new Error(
+                    "Error al consultar los horarios."
+                );
+            }
+
+            const resultado = await respuesta.json();
+
+            // Evitar mostrar resultados de consultas anteriores
+
+            if (consultaActual !== numeroConsulta ||
+                !dialogoEditar.open) {
+
+                return;
+            }
+
+            limpiarHorarios("Seleccioná un horario");
+
+            if (!resultado.success) {
+
+                mostrarMensajeEditar(resultado.message);
+
+                return;
+            }
+
+            if (resultado.horarios.length === 0) {
+
+                limpiarHorarios("No hay horarios disponibles");
+
+                mostrarMensajeEditar(
+                    "No hay horarios disponibles para esta fecha."
+                );
+
+                return;
+            }
+
+            const cita = citas.find(function (item) {
+
+                return item.id === Number(citaId);
+            });
+
+            if (!cita) {
+                return;
+            }
+
+            resultado.horarios.forEach(function (hora) {
+
+                const opcion = document.createElement("option");
+
+                const horaFin = minutosAHora(
+                    horaAMinutos(hora) + cita.duracion
+                );
+
+                opcion.value = hora;
+
+                opcion.textContent =
+                    mostrarHora(hora) +
+                    " - " +
+                    mostrarHora(horaFin);
+
+                editarHora.appendChild(opcion);
+            });
+
+            // Seleccionar la hora original si está disponible
+
+            if (resultado.horarios.includes(horaOriginal)) {
+
+                editarHora.value = horaOriginal;
+            }
+
+            editarHora.disabled = false;
+
+            botonGuardar.disabled = !editarHora.value;
+
+        } catch (error) {
+
+            console.error(error);
+
+            if (consultaActual !== numeroConsulta ||
+                !dialogoEditar.open) {
+
+                return;
+            }
+
+            limpiarHorarios("Seleccioná un horario");
+
+            mostrarMensajeEditar(
+                "No fue posible consultar los horarios disponibles."
+            );
+
+        } finally {
+
+            if (consultaActual === numeroConsulta) {
+
+                consultandoHorarios = false;
+            }
+        }
+    }
+
+
+    // ==========================================
+    // GUARDAR MODIFICACIÓN DE LA CITA
     // ==========================================
 
     formularioEditar.addEventListener(
         "submit",
+        async function (event) {
+
+            event.preventDefault();
+
+            if (guardandoCambios || consultandoHorarios) {
+
+                return;
+            }
+
+            limpiarMensajeEditar();
+
+            const citaId = editarId.value;
+
+            const fecha = editarFecha.value;
+
+            const hora = editarHora.value;
+
+            // Validar campos obligatorios
+
+            if (!citaId || !fecha || !hora) {
+
+                mostrarMensajeEditar(
+                    "Todos los campos son obligatorios."
+                );
+
+                return;
+            }
+
+            if (fecha < fechaActual()) {
+
+                mostrarMensajeEditar(
+                    "La fecha seleccionada no es válida."
+                );
+
+                return;
+            }
+
+            const cita = citas.find(function (item) {
+
+                return item.id === Number(citaId);
+            });
+
+            if (!cita || !puedeModificar(cita)) {
+
+                mostrarMensajeEditar(
+                    "No es posible modificar esta cita."
+                );
+
+                return;
+            }
+
+            // Verificar que existan cambios
+
+            if (fecha === cita.fecha && hora === cita.hora) {
+
+                mostrarMensajeEditar(
+                    "Debés seleccionar una fecha u horario diferente."
+                );
+
+                return;
+            }
+
+            // Preparar datos para PHP
+
+            const datos = new FormData();
+
+            datos.append("cita_id", citaId);
+
+            datos.append("fecha", fecha);
+
+            datos.append("hora", hora);
+
+            // Deshabilitar controles durante la solicitud
+
+            guardandoCambios = true;
+
+            botonGuardar.disabled = true;
+
+            editarFecha.disabled = true;
+
+            editarHora.disabled = true;
+
+            cerrarEditar.disabled = true;
+
+            cancelarEditar.disabled = true;
+
+            botonGuardar.textContent = "Guardando...";
+
+            try {
+
+                const respuesta = await fetch(
+                    BASE_URL + "/cita/modificar",
+                    {
+                        method: "POST",
+                        body: datos
+                    }
+                );
+
+                if (!respuesta.ok) {
+
+                    throw new Error(
+                        "Error al modificar la cita."
+                    );
+                }
+
+                const resultado = await respuesta.json();
+
+                if (resultado.success) {
+
+                    guardandoCambios = false;
+
+                    cerrarDialogoEditar();
+
+                    const actualizado = await cargarCitas();
+
+                    if (actualizado) {
+
+                        mostrarMensaje(
+                            resultado.message,
+                            "success"
+                        );
+
+                    } else {
+
+                        mostrarMensaje(
+                            "La cita fue modificada, pero no fue posible actualizar el listado. Recargá la página."
+                        );
+                    }
+
+                } else {
+
+                    await cargarHorariosEditar();
+
+                    mostrarMensajeEditar(resultado.message);
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                mostrarMensajeEditar(
+                    "No fue posible confirmar el resultado. Cerrá la ventana y recargá la página antes de volver a intentarlo."
+                );
+
+                limpiarHorarios("Recargá la página");
+
+            } finally {
+
+                guardandoCambios = false;
+
+                editarFecha.disabled = false;
+
+                editarHora.disabled =
+                    editarHora.options.length <= 1;
+
+                cerrarEditar.disabled = false;
+
+                cancelarEditar.disabled = false;
+
+                botonGuardar.disabled = !editarHora.value;
+
+                botonGuardar.textContent = "Guardar cambios";
+            }
+        }
+    );
+
+
+    // ==========================================
+    // EVENTOS DEL DIÁLOGO DE MODIFICACIÓN
+    // ==========================================
+
+    editarFecha.addEventListener(
+        "change",
+        async function () {
+
+            await cargarHorariosEditar();
+        }
+    );
+
+
+    editarHora.addEventListener(
+        "change",
+        function () {
+
+            limpiarMensajeEditar();
+
+            botonGuardar.disabled =
+                !editarHora.value ||
+                consultandoHorarios ||
+                guardandoCambios;
+        }
+    );
+
+
+    cerrarEditar.addEventListener(
+        "click",
+        cerrarDialogoEditar
+    );
+
+
+    cancelarEditar.addEventListener(
+        "click",
+        cerrarDialogoEditar
+    );
+
+
+    dialogoEditar.addEventListener(
+        "cancel",
         function (event) {
 
             event.preventDefault();
 
-            limpiarMensaje(mensajeEditar);
-
-
-            const cita = encontrarMiCita(
-                editarId.value
-            );
-
-
-            if (!cita || !puedeModificar(cita)) {
-
-                mostrarMensaje(
-                    mensajeEditar,
-                    "Esta cita ya no puede modificarse."
-                );
-
-                return;
-            }
-
-
-            const nuevaFecha = editarFecha.value;
-
-            const nuevaHora = editarHora.value;
-
-
-            const disponibles = horariosDisponibles(
-                nuevaFecha,
-                cita.duracion,
-                cita.id
-            );
-
-
-            if (
-                !nuevaFecha ||
-                !nuevaHora ||
-                !disponibles.includes(nuevaHora)
-            ) {
-
-                mostrarMensaje(
-                    mensajeEditar,
-                    "El día u horario no está disponible. " +
-                    "Seleccioná otro."
-                );
-
-                cargarHorariosEdicion(nuevaHora);
-
-                return;
-            }
-
-
-            const citas = obtenerCitas();
-
-
-            const indice = citas.findIndex(
-                function (item) {
-
-                    return String(item.id) === String(cita.id) &&
-                           item.correo === sesion.correo &&
-                           item.negocio === NEGOCIO;
-                }
-            );
-
-
-            if (indice === -1) {
-                return;
-            }
-
-
-            citas[indice].fecha = nuevaFecha;
-
-            citas[indice].hora = nuevaHora;
-
-
-            if (!guardarCitas(citas)) {
-
-                mostrarMensaje(
-                    mensajeEditar,
-                    "No fue posible guardar los cambios."
-                );
-
-                return;
-            }
-
-
-            dialogoEditar.close();
-
-            renderizarCitas();
-
-
-            mostrarMensaje(
-                mensajePrincipal,
-                "Cita modificada correctamente " +
-                "en modo demostración.",
-                "success"
-            );
+            cerrarDialogoEditar();
         }
     );
 
 
     // ==========================================
-    // CERRAR MODIFICACIÓN
-    // ==========================================
-
-    document.getElementById(
-        "cerrarEditar"
-    ).addEventListener(
-        "click",
-        function () {
-
-            dialogoEditar.close();
-        }
-    );
-
-
-    document.getElementById(
-        "cancelarEditar"
-    ).addEventListener(
-        "click",
-        function () {
-
-            dialogoEditar.close();
-        }
-    );
-
-
-    // ==========================================
-    // ABRIR CANCELACIÓN
-    // ==========================================
-
-    function abrirCancelacion(id) {
-
-        const cita = encontrarMiCita(id);
-
-
-        if (!cita || !puedeModificar(cita)) {
-
-            mostrarMensaje(
-                mensajePrincipal,
-                "Esta cita ya no puede cancelarse."
-            );
-
-            renderizarCitas();
-
-            return;
-        }
-
-
-        idPendienteCancelar = cita.id;
-
-
-        cancelarDetalle.textContent =
-            cita.servicio + " · " +
-            mostrarFecha(cita.fecha) + " · " +
-            mostrarHora(cita.hora);
-
-
-        dialogoCancelar.showModal();
-    }
-
-
-    // ==========================================
-    // CONFIRMAR CANCELACIÓN
-    // ==========================================
-
-    confirmarCancelar.addEventListener(
-        "click",
-        function () {
-
-            const cita = encontrarMiCita(
-                idPendienteCancelar
-            );
-
-
-            if (!cita || !puedeModificar(cita)) {
-
-                dialogoCancelar.close();
-
-                mostrarMensaje(
-                    mensajePrincipal,
-                    "La cita ya no puede cancelarse."
-                );
-
-                return;
-            }
-
-
-            const citas = obtenerCitas();
-
-
-            const indice = citas.findIndex(
-                function (item) {
-
-                    return String(item.id) === String(cita.id) &&
-                           item.correo === sesion.correo &&
-                           item.negocio === NEGOCIO;
-                }
-            );
-
-
-            if (indice === -1) {
-                return;
-            }
-
-
-            citas[indice].estado = "cancelada";
-
-
-            if (!guardarCitas(citas)) {
-
-                dialogoCancelar.close();
-
-                mostrarMensaje(
-                    mensajePrincipal,
-                    "No fue posible cancelar la cita."
-                );
-
-                return;
-            }
-
-
-            idPendienteCancelar = null;
-
-            dialogoCancelar.close();
-
-            renderizarCitas();
-
-
-            mostrarMensaje(
-                mensajePrincipal,
-                "Cita cancelada correctamente. " +
-                "El horario quedó disponible.",
-                "success"
-            );
-        }
-    );
-
-
-    // ==========================================
-    // CERRAR CANCELACIÓN
-    // ==========================================
-
-    document.getElementById(
-        "cerrarCancelar"
-    ).addEventListener(
-        "click",
-        function () {
-
-            dialogoCancelar.close();
-        }
-    );
-
-
-    document.getElementById(
-        "volverCancelar"
-    ).addEventListener(
-        "click",
-        function () {
-
-            dialogoCancelar.close();
-        }
-    );
-
-
-    dialogoCancelar.addEventListener(
-        "close",
-        function () {
-
-            idPendienteCancelar = null;
-        }
-    );
-
-
-    // ==========================================
-    // FILTROS DE CITAS
+    // EVENTOS DE LOS FILTROS
     // ==========================================
 
     filtros.forEach(function (boton) {
 
-        boton.addEventListener(
-            "click",
-            function () {
+        boton.addEventListener("click", function () {
 
-                filtroActual = boton.dataset.filter;
+            filtroActual = boton.dataset.filter;
 
+            filtros.forEach(function (item) {
 
-                filtros.forEach(function (item) {
+                item.classList.remove("active");
 
-                    const activo = item === boton;
+                item.setAttribute(
+                    "aria-pressed",
+                    "false"
+                );
+            });
 
-                    item.classList.toggle(
-                        "active",
-                        activo
-                    );
+            boton.classList.add("active");
 
-                    item.setAttribute(
-                        "aria-pressed",
-                        String(activo)
-                    );
-                });
+            boton.setAttribute(
+                "aria-pressed",
+                "true"
+            );
 
-
-                limpiarMensaje(mensajePrincipal);
-
-                renderizarCitas();
-            }
-        );
-    });
-
-
-    // ==========================================
-    // BOTONES DE LA TABLA
-    // ==========================================
-
-    tabla.addEventListener("click", function (event) {
-
-        const boton = event.target.closest(
-            "button[data-accion]"
-        );
-
-        if (!boton) {
-            return;
-        }
-
-
-        limpiarMensaje(mensajePrincipal);
-
-
-        if (boton.dataset.accion === "editar") {
-
-            abrirEdicion(boton.dataset.id);
-        }
-
-
-        if (boton.dataset.accion === "cancelar") {
-
-            abrirCancelacion(boton.dataset.id);
-        }
+            renderizarCitas();
+        });
     });
 
 
@@ -1127,6 +1007,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // INICIALIZACIÓN
     // ==========================================
 
-    renderizarCitas();
+    cargarCitas();
 
 });

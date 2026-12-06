@@ -1,62 +1,6 @@
-
-/*
- * CitaFácil - Administración de servicios
- *
- * Simulación de frontend.
- * Los datos se guardan en localStorage.
- * La gestión definitiva será con PHP y MySQL.
- */
-
-// ==========================================
-// CONTROL DE ACCESO
-// ==========================================
-
-let sesionServicios = null;
-
-try {
-    sesionServicios = JSON.parse(
-        sessionStorage.getItem("citafacilSesionDemo")
-    );
-} catch (error) {
-    sesionServicios = null;
-}
-
-if (
-    !sesionServicios ||
-    sesionServicios.rol !== "administrador"
-) {
-
-    window.location.replace("../index.html");
-
-} else {
-
     document.addEventListener("DOMContentLoaded", function () {
 
-        const CLAVE_SERVICIOS = "citafacilServiciosDemo";
-
-        const serviciosIniciales = [
-            {
-                id: "corte",
-                nombre: "Corte de cabello",
-                descripcion: "Corte y acabado personalizado.",
-                duracion: 45,
-                activo: true
-            },
-            {
-                id: "peinado",
-                nombre: "Corte y peinado",
-                descripcion: "Corte, lavado y peinado.",
-                duracion: 60,
-                activo: true
-            },
-            {
-                id: "tratamiento",
-                nombre: "Tratamiento capilar",
-                descripcion: "Cuidado y tratamiento del cabello.",
-                duracion: 90,
-                activo: true
-            }
-        ];
+        let servicios = [];
 
         const tabla = document.getElementById("tablaServicios");
 
@@ -102,87 +46,39 @@ if (
 
 
         // ======================================
-        // PERFIL DEL ADMINISTRADOR
-        // ======================================
-
-        const nombreAdmin =
-            sesionServicios.nombre || "Administrador";
-
-        const iniciales = nombreAdmin
-            .split(" ")
-            .filter(function (palabra) {
-                return palabra.length > 0;
-            })
-            .slice(0, 2)
-            .map(function (palabra) {
-                return palabra.charAt(0);
-            })
-            .join("")
-            .toUpperCase();
-
-        document.getElementById("sidebarNombre").textContent =
-            nombreAdmin;
-
-        document.getElementById("topbarNombre").textContent =
-            nombreAdmin;
-
-        document.getElementById("sidebarAvatar").textContent =
-            iniciales;
-
-        document.getElementById("topbarAvatar").textContent =
-            iniciales;
-
-
-        // ======================================
         // DATOS DE SERVICIOS
         // ======================================
 
         function leerServicios() {
-
-            try {
-                const guardados = localStorage.getItem(
-                    CLAVE_SERVICIOS
-                );
-
-                if (guardados === null) {
-
-                    const iniciales = serviciosIniciales.map(
-                        function (servicio) {
-                            return { ...servicio };
-                        }
-                    );
-
-                    localStorage.setItem(
-                        CLAVE_SERVICIOS,
-                        JSON.stringify(iniciales)
-                    );
-
-                    return iniciales;
-                }
-
-                const datos = JSON.parse(guardados);
-
-                return Array.isArray(datos) ? datos : [];
-
-            } catch (error) {
-                return serviciosIniciales.map(function (servicio) {
-                    return { ...servicio };
-                });
-            }
+            return servicios;
         }
-
-
-        function guardarServicios(servicios) {
-
+        async function cargarServicios() {
             try {
-                localStorage.setItem(
-                    CLAVE_SERVICIOS,
-                    JSON.stringify(servicios)
+                const respuesta = await fetch(
+                    BASE_URL + "/servicio/listar"
                 );
-
+                if (!respuesta.ok) {
+                    throw new Error("Error al consultar los servicios.");
+                }
+                const datos = await respuesta.json();
+                servicios = datos.map(function (servicio) {
+                    return {
+                        id: String(servicio.id),
+                        nombre: servicio.nombre,
+                        descripcion: servicio.descripcion,
+                        duracion: Number(servicio.duracion),
+                        activo: Number(servicio.activo) === 1
+                    };
+                });
+                renderizarServicios();
                 return true;
-
             } catch (error) {
+                console.error(error);
+                mostrarMensaje(
+                    mensajeLista,
+                    "No fue posible consultar los servicios.",
+                    "error"
+                );
                 return false;
             }
         }
@@ -403,7 +299,7 @@ if (
         }
 
 
-        formulario.addEventListener("submit", function (event) {
+        formulario.addEventListener("submit", async function (event) {
 
             event.preventDefault();
 
@@ -416,27 +312,25 @@ if (
             const descripcion = descripcionInput.value.trim();
             const duracion = Number(duracionInput.value);
 
-            if (
-                nombre.length < 3 ||
-                nombre.length > 80
-            ) {
+            if (nombre.length < 3 || nombre.length > 80) {
+
                 mostrarMensaje(
                     mensajeFormulario,
                     "El nombre debe tener entre 3 y 80 caracteres.",
                     "error"
                 );
+
                 return;
             }
 
-            if (
-                descripcion.length < 10 ||
-                descripcion.length > 200
-            ) {
+            if (descripcion.length < 10 || descripcion.length > 200) {
+
                 mostrarMensaje(
                     mensajeFormulario,
                     "La descripción debe tener entre 10 y 200 caracteres.",
                     "error"
                 );
+
                 return;
             }
 
@@ -446,90 +340,98 @@ if (
                 duracion > 240 ||
                 duracion % 5 !== 0
             ) {
+
                 mostrarMensaje(
                     mensajeFormulario,
-                    "La duración debe estar entre 15 y 240 " +
-                    "minutos, en intervalos de 5.",
+                    "La duración debe estar entre 15 y 240 minutos, en intervalos de 5.",
                     "error"
                 );
+
                 return;
             }
 
-            const servicios = leerServicios();
+            const nombreRepetido = servicios.some(function (servicio) {
 
-            const nombreRepetido = servicios.some(
-                function (servicio) {
+                return servicio.id !== idActual &&
+                    servicio.nombre.toLowerCase() === nombre.toLowerCase();
 
-                    return servicio.id !== idActual &&
-                        servicio.nombre.toLowerCase() ===
-                        nombre.toLowerCase();
-                }
-            );
+            });
 
             if (nombreRepetido) {
+
                 mostrarMensaje(
                     mensajeFormulario,
                     "Ya existe un servicio con ese nombre.",
                     "error"
                 );
+
                 return;
             }
 
-            if (idActual) {
+            const datos = new FormData();
 
-                const indice = servicios.findIndex(
-                    function (servicio) {
-                        return servicio.id === idActual;
+            datos.append("id", idActual);
+            datos.append("nombre", nombre);
+            datos.append("descripcion", descripcion);
+            datos.append("duracion", duracion);
+
+            botonGuardar.disabled = true;
+
+            try {
+
+                const respuesta = await fetch(
+                    BASE_URL + "/servicio/guardar",
+                    {
+                        method: "POST",
+                        body: datos
                     }
                 );
 
-                if (indice === -1) {
-                    mostrarMensaje(
-                        mensajeFormulario,
-                        "No se encontró el servicio.",
-                        "error"
-                    );
-                    return;
+                if (!respuesta.ok) {
+                    throw new Error("Error al guardar el servicio.");
                 }
 
-                servicios[indice].nombre = nombre;
-                servicios[indice].descripcion = descripcion;
-                servicios[indice].duracion = duracion;
+                const resultado = await respuesta.json();
 
-            } else {
+                if (resultado.success) {
 
-                servicios.push({
-                    id: "servicio-" + Date.now(),
-                    nombre: nombre,
-                    descripcion: descripcion,
-                    duracion: duracion,
-                    activo: true
-                });
-            }
+                    reiniciarFormulario();
 
-            if (!guardarServicios(servicios)) {
+                    const actualizado = await cargarServicios();
+
+                    if (actualizado) {
+
+                        mostrarMensaje(
+                            mensajeLista,
+                            resultado.message,
+                            "success"
+                        );
+                    }
+
+                } else {
+
+                    mostrarMensaje(
+                        mensajeFormulario,
+                        resultado.message,
+                        "error"
+                    );
+                }
+
+            } catch (error) {
+
+                console.error(error);
 
                 mostrarMensaje(
                     mensajeFormulario,
-                    "No fue posible guardar los cambios.",
+                    "No fue posible guardar el servicio.",
                     "error"
                 );
-                return;
+
+            } finally {
+
+                botonGuardar.disabled = false;
             }
 
-            const operacion = idActual
-                ? "actualizado"
-                : "registrado";
-
-            reiniciarFormulario();
-            renderizarServicios();
-
-            mostrarMensaje(
-                mensajeLista,
-                "Servicio " + operacion +
-                " correctamente en modo demostración.",
-                "success"
-            );
         });
 
 
@@ -537,10 +439,7 @@ if (
         // ACTIVAR / DESACTIVAR
         // ======================================
 
-        function cambiarEstado(id) {
-
-            const servicios = leerServicios();
-
+        async function cambiarEstado(id) {
             const servicio = servicios.find(function (item) {
                 return item.id === id;
             });
@@ -548,29 +447,48 @@ if (
             if (!servicio) {
                 return;
             }
+            const nuevoEstado = servicio.activo ? 0 : 1;
+            const datos = new FormData();
+            datos.append("id", id);
+            datos.append("activo", nuevoEstado);
+            try {
+                const respuesta = await fetch(
+                    BASE_URL + "/servicio/cambiarEstado",
+                    {
+                        method: "POST",
+                        body: datos
+                    }
+                );
+                if (!respuesta.ok) {
+                    throw new Error("Error al cambiar el estado.");
+                }
+                const resultado = await respuesta.json();
+                if (resultado.success) {
+                    const actualizado = await cargarServicios();
+                    if (actualizado) {
 
-            servicio.activo = !servicio.activo;
+                        mostrarMensaje(
+                            mensajeLista,
+                            resultado.message,
+                            "success"
+                        );
+                    }
+                } else {
+                    mostrarMensaje(
+                        mensajeLista,
+                        resultado.message,
+                        "error"
+                    );
+                }
 
-            if (!guardarServicios(servicios)) {
-
+            } catch (error) {
+                console.error(error);
                 mostrarMensaje(
                     mensajeLista,
                     "No fue posible cambiar el estado.",
                     "error"
                 );
-                return;
             }
-
-            renderizarServicios();
-
-            mostrarMensaje(
-                mensajeLista,
-                servicio.activo
-                    ? "Servicio activado correctamente."
-                    : "Servicio desactivado. Las citas existentes " +
-                      "no se modifican.",
-                "success"
-            );
         }
 
 
@@ -616,27 +534,9 @@ if (
 
 
         // ======================================
-        // CERRAR SESIÓN
-        // ======================================
-
-        document.getElementById("logoutButton")
-            .addEventListener("click", function () {
-
-                sessionStorage.removeItem(
-                    "citafacilSesionDemo"
-                );
-
-                window.location.replace("../index.html");
-            });
-
-
-        // ======================================
         // INICIALIZACIÓN
         // ======================================
 
-        renderizarServicios();
-
-        document.getElementById("adminApp").hidden = false;
+        cargarServicios();
 
     });
-}

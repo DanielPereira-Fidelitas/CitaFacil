@@ -154,5 +154,5 @@
         </p>
 
     </section>
-
+<script src="<?= BASE_URL ?>/js/admin-horarios.js"></script>
 <?php require_once '../app/views/layouts/panel_footer.php'; ?>

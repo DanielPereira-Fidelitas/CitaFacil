@@ -46,7 +46,8 @@
             </div>
 
 
-            <form id="esperaForm" novalidate>
+            <form id="esperaForm" method="post" action="<?= BASE_URL ?>/espera/guardar">
+                <input type="hidden" name="token" value="<?= htmlspecialchars($data['token']) ?>">
 
                 <!-- SERVICIO -->
                 <div class="form-group">
@@ -63,17 +64,11 @@
                             Seleccioná un servicio
                         </option>
 
-                        <option value="corte">
-                            Corte de cabello · 45 minutos
-                        </option>
-
-                        <option value="peinado">
-                            Corte y peinado · 60 minutos
-                        </option>
-
-                        <option value="tratamiento">
-                            Tratamiento capilar · 90 minutos
-                        </option>
+                        <?php foreach ($data['servicios'] as $servicio): ?>
+                            <option value="<?= (int)$servicio['id'] ?>">
+                                <?= htmlspecialchars($servicio['nombre']) ?> · <?= (int)$servicio['duracion'] ?> minutos
+                            </option>
+                        <?php endforeach; ?>
 
                     </select>
 
@@ -90,11 +85,11 @@
                     <input type="date"
                            id="esperaFecha"
                            name="fecha"
+                           min="<?= date('Y-m-d') ?>"
                            required>
 
                     <p class="waitlist-field-hint">
-                        Estudio Nube atiende de
-                        lunes a sábado.
+                        Seleccioná un día de atención del negocio.
                     </p>
 
                 </div>
@@ -102,10 +97,9 @@
 
                 <!-- MENSAJES -->
                 <p id="esperaMessage"
-                   class="form-message"
+                   class="form-message <?= !empty($data['aviso']) ? ($data['aviso']['ok'] ? 'success' : 'error') : '' ?>"
                    role="status"
-                   aria-live="polite">
-                </p>
+                   aria-live="polite"><?= htmlspecialchars($data['aviso']['mensaje'] ?? '') ?></p>
 
 
                 <!-- BOTÓN -->
@@ -196,8 +190,13 @@
 
                 <tbody id="esperaTabla">
 
-                    <!-- Solicitudes cargadas
-                         mediante JavaScript -->
+                    <?php foreach ($data['solicitudes'] as $solicitud): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($solicitud['servicio']) ?></td>
+                            <td><?= htmlspecialchars($solicitud['fecha']) ?></td>
+                            <td><span class="status <?= $solicitud['estado'] === 'contactada' ? 'status-confirmed' : 'status-pending' ?>"><?= htmlspecialchars(ucfirst($solicitud['estado'])) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
 
                 </tbody>
 
@@ -208,7 +207,7 @@
 
         <p id="esperaVacia"
            class="waitlist-empty"
-           hidden>
+           <?= empty($data['solicitudes']) ? '' : 'hidden' ?>>
             Todavía no tenés solicitudes
             en lista de espera.
         </p>

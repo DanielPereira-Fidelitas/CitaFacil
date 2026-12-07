@@ -95,3 +95,42 @@ SET SQL_SAFE_UPDATES = 1;
 
 ALTER TABLE citas
 MODIFY COLUMN duracion INT NOT NULL;
+
+USE citafacil;
+
+-- Notificaciones
+CREATE TABLE IF NOT EXISTS notificaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    tipo ENUM(
+        'cita_cancelada',
+        'espera_disponible',
+        'espera_contactada',
+        'recordatorio'
+    ) NOT NULL,
+    mensaje VARCHAR(255) NOT NULL,
+    cita_id INT NULL,
+    leida TINYINT(1) NOT NULL DEFAULT 0,
+    creada_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (cita_id) REFERENCES citas(id)
+        ON DELETE SET NULL
+);
+
+-- Recordatorios
+CREATE TABLE IF NOT EXISTS recordatorios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cita_id INT NOT NULL UNIQUE,
+    usuario_id INT NOT NULL,
+    canal ENUM('sistema','correo')
+        NOT NULL DEFAULT 'sistema',
+    estado ENUM('generado','enviado','fallido')
+        NOT NULL DEFAULT 'generado',
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (cita_id) REFERENCES citas(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+        ON DELETE CASCADE
+);
+

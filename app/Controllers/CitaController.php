@@ -28,7 +28,7 @@ class CitaController extends Controller {
     public function index() {
 
         $this->view('citas/index', [
-            'active' => 'citas'
+            'active' => 'mis-citas'
         ]);
     }
 
@@ -380,6 +380,19 @@ class CitaController extends Controller {
                 );
             }
 
+            // Si cambia el horario, retirar el recordatorio anterior.
+            // Así se podrá generar uno para la nueva fecha y hora.
+            if ($cita['fecha'] !== $fecha || substr($cita['hora'], 0, 5) !== $hora) {
+                $stmt = $this->db->prepare("DELETE FROM notificaciones WHERE cita_id = ? AND tipo = 'recordatorio'");
+                $stmt->bind_param('i', $citaId);
+                $stmt->execute();
+                $stmt->close();
+                $stmt = $this->db->prepare('DELETE FROM recordatorios WHERE cita_id = ?');
+                $stmt->bind_param('i', $citaId);
+                $stmt->execute();
+                $stmt->close();
+            }
+
             // Confirmar transacción
 
             $this->db->commit();
@@ -413,6 +426,53 @@ class CitaController extends Controller {
                 'success' => false,
                 'message' => $mensaje
             ]);
+        }
+    }
+    // Cancelar una cita y registrar el aviso dentro del sistema.
+    public function cancelar() {
+        header('Content-Type: application/json');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Método no permitido.']);
+            return;
+        }
+
+        $citaId = intval($_POST['cita_id'] ?? 0);
+        $usuarioId = intval($_SESSION['user_id']);
+        if ($citaId <= 0) {
+            echo json_encode(['success' => false, 'message' => 'Cita no válida.']);
+            return;
+        }
+
+        $transaccionActiva = false;
+        try {
+            $this->db->begin_transaction();
+            $transaccionActiva = true;
+
+            if (!$this->citaModel->cancelar($citaId, $usuarioId)) {
+                $this->db->rollback();
+                echo json_encode(['success' => false, 'message' => 'No es posible cancelar esta cita.']);
+                return;
+            }
+
+            $mensaje = 'Tu cita fue cancelada correctamente.';
+            $stmt = $this->db->prepare(
+                "INSERT INTO notificaciones (usuario_id, tipo, mensaje, cita_id)
+                 VALUES (?, 'cita_cancelada', ?, ?)"
+            );
+            $stmt->bind_param('isi', $usuarioId, $mensaje, $citaId);
+            $stmt->execute();
+            $stmt->close();
+
+            $this->db->commit();
+            echo json_encode(['success' => true, 'message' => 'Cita cancelada correctamente.']);
+        } catch (Exception $e) {
+            if ($transaccionActiva) {
+                $this->db->rollback();
+            }
+            error_log($e->getMessage());
+            echo json_encode(['success' => false, 'message' => 'No fue posible cancelar la cita.']);
         }
     }
 }

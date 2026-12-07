@@ -15,7 +15,7 @@ if ($rol === 'administrador') {
     $menu = [
         ['dashboard',     'Inicio',          '/admin/index'],
         ['agenda',        'Agenda general',  '/admin/index#agenda'],
-        ['solicitudes',   'Lista de espera', '/admin/index#solicitudes'],
+        ['solicitudes',   'Lista de espera', '/espera/index'],
         ['servicios',     'Servicios',       '/servicio/index'],
         ['clientes',      'Clientes',        '/user/index'],
         ['horarios',      'Horarios',        '/horario/index'],
@@ -28,6 +28,7 @@ if ($rol === 'administrador') {
         ['reservar',  'Reservar cita',   '/reserva/index'],
         ['mis-citas', 'Mis citas',       '/cita/index'],
         ['espera',    'Lista de espera', '/espera/index'],
+        ['notificaciones', 'Notificaciones', '/notificacion/index'],
     ];
 }
 ?>

@@ -3,6 +3,7 @@
  * CITAFÁCIL - MIS CITAS
  * RF-08: Consulta de citas
  * RF-09: Modificación de citas
+ * Cancelación de citas
  */
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -484,7 +485,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 botonCancelar.textContent = "Cancelar";
 
-                botonCancelar.disabled = true;
+                botonCancelar.addEventListener("click", function () {
+                    abrirCancelar(cita.id);
+                });
 
 
                 acciones.appendChild(botonModificar);
@@ -970,6 +973,87 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     );
 
+
+    // ==========================================
+    // CANCELACIÓN DE CITAS
+    // ==========================================
+
+    const dialogoCancelar = document.getElementById("cancelarCitaDialog");
+    const detalleCancelar = document.getElementById("cancelarCitaDetalle");
+    const cerrarCancelar = document.getElementById("cerrarCancelar");
+    const volverCancelar = document.getElementById("volverCancelar");
+    const confirmarCancelacion = document.getElementById("confirmarCancelacion");
+    let citaParaCancelar = null;
+    let cancelando = false;
+
+    function abrirCancelar(id) {
+        const cita = citas.find(item => item.id === Number(id));
+        if (!cita || !puedeModificar(cita)) {
+            mostrarMensaje("No es posible cancelar esta cita.");
+            return;
+        }
+        limpiarMensaje();
+        citaParaCancelar = cita.id;
+        detalleCancelar.textContent = cita.servicio + " - " +
+            mostrarFecha(cita.fecha) + " - " + mostrarHora(cita.hora);
+        dialogoCancelar.showModal();
+    }
+
+    function cerrarDialogoCancelar() {
+        if (cancelando) return;
+        citaParaCancelar = null;
+        dialogoCancelar.close();
+    }
+
+    cerrarCancelar.addEventListener("click", cerrarDialogoCancelar);
+    volverCancelar.addEventListener("click", cerrarDialogoCancelar);
+    dialogoCancelar.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        cerrarDialogoCancelar();
+    });
+
+    confirmarCancelacion.addEventListener("click", async function () {
+        if (cancelando || !citaParaCancelar) return;
+        cancelando = true;
+        confirmarCancelacion.disabled = true;
+        cerrarCancelar.disabled = true;
+        volverCancelar.disabled = true;
+        confirmarCancelacion.textContent = "Cancelando...";
+
+        const datos = new FormData();
+        datos.append("cita_id", citaParaCancelar);
+
+        try {
+            const respuesta = await fetch(BASE_URL + "/cita/cancelar", {
+                method: "POST",
+                body: datos
+            });
+            if (!respuesta.ok) throw new Error("Error de solicitud");
+            const resultado = await respuesta.json();
+            cancelando = false;
+            cerrarDialogoCancelar();
+            const actualizado = await cargarCitas();
+            if (resultado.success) {
+                mostrarMensaje(actualizado ? resultado.message :
+                    "Cita cancelada. Recargá la página para actualizar el listado.",
+                    "success");
+            } else {
+                mostrarMensaje(resultado.message);
+            }
+        } catch (error) {
+            console.error(error);
+            cancelando = false;
+            cerrarDialogoCancelar();
+            await cargarCitas();
+            mostrarMensaje("No fue posible confirmar la cancelación. Revisá el estado de la cita antes de volver a intentarlo.");
+        } finally {
+            cancelando = false;
+            confirmarCancelacion.disabled = false;
+            cerrarCancelar.disabled = false;
+            volverCancelar.disabled = false;
+            confirmarCancelacion.textContent = "Sí, cancelar cita";
+        }
+    });
 
     // ==========================================
     // EVENTOS DE LOS FILTROS

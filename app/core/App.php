@@ -1,36 +1,47 @@
 <?php
 class App {
-    protected $controller = 'AuthController';
-    protected $method = 'index';
-    protected $params = [];
-
     public function __construct() {
         $url = $this->parseUrl();
+        $nombre = $url[0] ?? 'auth';
+        $metodo = $url[1] ?? 'index';
+        $params = array_slice($url, 2);
 
-        if (isset($url[0]) && file_exists('../app/controllers/' . ucfirst($url[0]) . 'Controller.php')) {
-            $this->controller = ucfirst($url[0]) . 'Controller';
-            unset($url[0]);
+        if (!preg_match('/^[a-zA-Z]+$/D', $nombre) ||
+            !preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/D', $metodo)) {
+            $this->noEncontrado();
+            return;
         }
 
-        require_once '../app/controllers/' . $this->controller . '.php';
-        $this->controller = new $this->controller;
-
-        if (isset($url[1])) {
-            if (method_exists($this->controller, $url[1])) {
-                $this->method = $url[1];
-                unset($url[1]);
-            }
+        $clase = ucfirst(strtolower($nombre)) . 'Controller';
+        $archivo = __DIR__ . '/../Controllers/' . $clase . '.php';
+        if (!is_file($archivo)) {
+            $this->noEncontrado();
+            return;
         }
-
-        $this->params = $url ? array_values($url) : [];
-
-        call_user_func_array([$this->controller, $this->method], $this->params);
+        require_once $archivo;
+        if (!method_exists($clase, $metodo)) {
+            $this->noEncontrado();
+            return;
+        }
+        $accion = new ReflectionMethod($clase, $metodo);
+        // Solo las acciones públicas declaradas en el controlador son rutas.
+        if (!$accion->isPublic() || $accion->getDeclaringClass()->getName() !== $clase ||
+            count($params) < $accion->getNumberOfRequiredParameters() ||
+            count($params) > $accion->getNumberOfParameters()) {
+            $this->noEncontrado();
+            return;
+        }
+        $controlador = new $clase();
+        call_user_func_array([$controlador, $metodo], $params);
     }
 
     public function parseUrl() {
-        if (isset($_GET['url'])) {
-            return explode('/', filter_var(rtrim($_GET['url'], '/'), FILTER_SANITIZE_URL));
-        }
-        return [];
+        $url = trim((string)($_GET['url'] ?? ''), '/');
+        return $url === '' ? [] : explode('/', $url);
+    }
+
+    private function noEncontrado() {
+        http_response_code(404);
+        echo 'Página no encontrada.';
     }
 }

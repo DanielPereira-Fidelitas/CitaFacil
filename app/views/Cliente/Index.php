@@ -1,5 +1,11 @@
 <?php require_once '../app/views/layouts/panel_header.php'; ?>
-<?php $primerNombre = explode(' ', trim($_SESSION['user_name']))[0]; ?>
+<?php
+$primerNombre = explode(' ', trim($_SESSION['user_name']))[0];
+$esc = function ($valor) { return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8'); };
+$proxima = $data['proximas'][0] ?? null;
+$clases = ['pendiente'=>'status-pending','confirmada'=>'status-confirmed'];
+$meses = [1=>'ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+?>
 
     <!-- BIENVENIDA -->
     <section class="dashboard-welcome">
@@ -40,7 +46,7 @@
             </span>
 
             <strong id="totalProximas">
-                0
+                <?= count($data['proximas']) ?>
             </strong>
 
             <p>
@@ -56,7 +62,7 @@
             </span>
 
             <strong id="totalCompletadas">
-                0
+                <?= (int)$data['totalCompletadas'] ?>
             </strong>
 
             <p>
@@ -72,7 +78,7 @@
             </span>
 
             <strong id="totalEspera">
-                0
+                <?= (int)$data['totalEspera'] ?>
             </strong>
 
             <p>
@@ -90,16 +96,17 @@
             <h2>Tu próxima cita</h2>
         </div>
 
+        <?php if ($proxima): $fecha = strtotime($proxima['fecha']); ?>
         <article class="next-appointment-card"
                  id="proximaCitaCard">
 
             <div class="appointment-date-block">
 
-                <span id="proximaMes">---</span>
+                <span id="proximaMes"><?= $meses[(int)date('n',$fecha)] ?></span>
 
-                <strong id="proximaDia">--</strong>
+                <strong id="proximaDia"><?= date('d',$fecha) ?></strong>
 
-                <span id="proximaAnio">----</span>
+                <span id="proximaAnio"><?= date('Y',$fecha) ?></span>
 
             </div>
 
@@ -109,12 +116,12 @@
                 <div class="appointment-title-line">
 
                     <h3 id="proximaServicio">
-                        Servicio
+                        <?= $esc($proxima['servicio']) ?>
                     </h3>
 
                     <span id="proximaEstado"
-                          class="status status-confirmed">
-                        Confirmada
+                          class="status <?= $clases[$proxima['estado']] ?>">
+                        <?= $esc(ucfirst($proxima['estado'])) ?>
                     </span>
 
                 </div>
@@ -126,15 +133,15 @@
                 <div class="appointment-meta">
 
                     <span id="proximaFecha">
-                        Fecha
+                        <?= $esc(date('d/m/Y',$fecha)) ?>
                     </span>
 
                     <span id="proximaHora">
-                        Hora
+                        <?= $esc(substr($proxima['hora'],0,5)) ?>
                     </span>
 
                     <span id="proximaDuracion">
-                        Duración
+                        <?= $esc((int)$proxima['duracion'].' min') ?>
                     </span>
 
                 </div>
@@ -148,6 +155,7 @@
             </a>
 
         </article>
+        <?php else: ?><p class="demo-data-note">No tenés citas próximas. Podés reservar desde el menú.</p><?php endif; ?>
 
     </section>
 
@@ -200,8 +208,14 @@
 
                 <tbody id="citasDashboardBody">
 
-                    <!-- Las citas se cargarán
-                         mediante JavaScript -->
+                    <?php foreach ($data['proximas'] as $cita): ?>
+                    <tr>
+                        <td><?= $esc($cita['servicio']) ?></td>
+                        <td><?= $esc(date('d/m/Y', strtotime($cita['fecha']))) ?></td>
+                        <td><?= $esc(substr($cita['hora'],0,5)) ?></td>
+                        <td><span class="status <?= $clases[$cita['estado']] ?>"><?= $esc(ucfirst($cita['estado'])) ?></span></td>
+                    </tr>
+                    <?php endforeach; ?>
 
                 </tbody>
 
@@ -212,7 +226,7 @@
 
         <p id="sinProximas"
            class="demo-data-note"
-           hidden>
+           <?= $data['proximas'] ? 'hidden' : '' ?>>
             No tenés citas próximas.
             Podés crear una reservación
             desde el menú.

@@ -1,4 +1,8 @@
 <?php require_once '../app/views/layouts/panel_header.php'; ?>
+<?php
+$esc = function ($valor) { return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8'); };
+$clases = ['pendiente'=>'status-pending','confirmada'=>'status-confirmed'];
+?>
 
     <!-- BIENVENIDA -->
     <section class="dashboard-welcome">
@@ -30,7 +34,7 @@
                 Próximas citas
             </span>
 
-            <strong id="adminTotalProximas">0</strong>
+            <strong id="adminTotalProximas"><?= count($data['proximas']) ?></strong>
 
             <p>
                 Reservaciones futuras del negocio
@@ -45,7 +49,7 @@
                 Citas canceladas
             </span>
 
-            <strong id="adminTotalCanceladas">0</strong>
+            <strong id="adminTotalCanceladas"><?= (int)$data['totalCanceladas'] ?></strong>
 
             <p>
                 Reservaciones con estado cancelado
@@ -60,7 +64,7 @@
                 Lista de espera
             </span>
 
-            <strong id="adminTotalEspera">0</strong>
+            <strong id="adminTotalEspera"><?= count($data['solicitudes']) ?></strong>
 
             <p>
                 Solicitudes pendientes de revisión
@@ -79,6 +83,7 @@
 
             <div>
                 <h2>Próximas citas del negocio</h2>
+                <?php if ($data['aviso'] !== ''): ?><p role="status"><?= $esc($data['aviso']) ?></p><?php endif; ?>
 
                 <p>
                     Reservaciones programadas
@@ -118,7 +123,16 @@
                 </thead>
 
                 <tbody id="adminTablaCitas">
-                    <!-- Datos desde JavaScript -->
+                    <?php foreach ($data['proximas'] as $cita): ?>
+                    <tr>
+                        <td><?= $esc($cita['cliente']) ?></td>
+                        <td><?= $esc($cita['servicio']) ?></td>
+                        <td><?= $esc(date('d/m/Y', strtotime($cita['fecha']))) ?></td>
+                        <td><?= $esc(substr($cita['hora'],0,5)) ?></td>
+                        <td><span class="status <?= $clases[$cita['estado']] ?>"><?= $esc(ucfirst($cita['estado'])) ?></span></td>
+                    </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$data['proximas']): ?><tr><td colspan="5">No hay citas próximas.</td></tr><?php endif; ?>
                 </tbody>
 
             </table>
@@ -128,6 +142,30 @@
 
     </section>
 
+
+    <?php if ($data['porCompletar']): ?>
+    <section class="appointments-section">
+        <div class="dashboard-section-title"><div><h2>Citas por completar</h2>
+        <p>Marcá como completadas las citas atendidas cuyo horario ya terminó.</p></div></div>
+        <div class="appointments-table-wrapper">
+        <table class="appointments-table">
+            <thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha</th><th>Hora</th><th>Acción</th></tr></thead>
+            <tbody>
+            <?php foreach ($data['porCompletar'] as $cita): ?>
+            <tr>
+                <td><?= $esc($cita['cliente']) ?></td><td><?= $esc($cita['servicio']) ?></td>
+                <td><?= $esc(date('d/m/Y',strtotime($cita['fecha']))) ?></td><td><?= $esc(substr($cita['hora'],0,5)) ?></td>
+                <td><form method="post" action="<?= BASE_URL ?>/admin/completar">
+                    <input type="hidden" name="token" value="<?= $esc($data['token']) ?>">
+                    <input type="hidden" name="id" value="<?= (int)$cita['id'] ?>">
+                    <button type="submit" class="dashboard-primary-btn">Completar</button>
+                </form></td>
+            </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+    </section>
+    <?php endif; ?>
 
     <!-- SOLICITUDES EN ESPERA -->
     <section class="appointments-section"
@@ -172,7 +210,15 @@
                 </thead>
 
                 <tbody id="adminTablaEspera">
-                    <!-- Datos desde JavaScript -->
+                    <?php foreach ($data['solicitudes'] as $solicitud): ?>
+                    <tr>
+                        <td><?= $esc($solicitud['cliente']) ?></td>
+                        <td><?= $esc($solicitud['servicio']) ?></td>
+                        <td><?= $esc(date('d/m/Y', strtotime($solicitud['fecha']))) ?></td>
+                        <td><span class="status status-pending">Pendiente</span></td>
+                    </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$data['solicitudes']): ?><tr><td colspan="4">No hay solicitudes pendientes.</td></tr><?php endif; ?>
                 </tbody>
 
             </table>
@@ -192,7 +238,7 @@
 
         <div class="quick-access-grid">
 
-            <article class="quick-access-card">
+            <a href="<?= BASE_URL ?>/servicio/index" class="quick-access-card">
 
                 <span class="quick-access-number">
                     01
@@ -207,13 +253,13 @@
                 </p>
 
                 <span class="quick-access-action">
-                    Próxima etapa
+                    Gestionar servicios
                 </span>
 
-            </article>
+            </a>
 
 
-            <article class="quick-access-card">
+            <a href="<?= BASE_URL ?>/user/index" class="quick-access-card">
 
                 <span class="quick-access-number">
                     02
@@ -228,13 +274,13 @@
                 </p>
 
                 <span class="quick-access-action">
-                    Próxima etapa
+                    Gestionar clientes
                 </span>
 
-            </article>
+            </a>
 
 
-            <article class="quick-access-card">
+            <a href="<?= BASE_URL ?>/horario/index" class="quick-access-card">
 
                 <span class="quick-access-number">
                     03
@@ -249,10 +295,10 @@
                 </p>
 
                 <span class="quick-access-action">
-                    Próxima etapa
+                    Gestionar horarios
                 </span>
 
-            </article>
+            </a>
 
         </div>
 

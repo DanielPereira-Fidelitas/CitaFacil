@@ -134,4 +134,19 @@ class Cita {
 
         return $stmt->execute();
     }
+    // Cancelar únicamente una cita propia, activa y futura.
+    public function cancelar($id, $usuarioId) {
+        $ahora = date('Y-m-d H:i:s');
+        $stmt = $this->db->prepare(
+            "UPDATE citas SET estado = 'cancelada'
+             WHERE id = ? AND usuario_id = ?
+               AND estado IN ('pendiente', 'confirmada')
+               AND TIMESTAMP(fecha, hora) > ?"
+        );
+        $stmt->bind_param("iis", $id, $usuarioId, $ahora);
+        $stmt->execute();
+        $actualizada = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $actualizada;
+    }
 }
